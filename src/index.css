@@ -315,9 +315,9 @@ footer {
     inset: 0;
     z-index: 20;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
-    padding: clamp(110px, 19.7dvh, 168px) 24px 24px;
+    padding: 16px;
     background: rgb(24 24 24 / 18%);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -326,9 +326,11 @@ footer {
 .modal-panel {
     position: relative;
     display: flex;
-    width: min(100%, 289px);
+    width: min(100%, 480px);
+    max-height: calc(100dvh - 32px);
     flex-direction: column;
     align-items: center;
+    overflow-y: auto;
     border-radius: 5px;
     background: #676565;
     box-shadow:
@@ -339,23 +341,26 @@ footer {
 }
 
 .modal-panel--how-to {
-    height: 441px;
+    height: min(72dvh, 620px);
+    min-height: 520px;
     box-shadow:
             0 0 14px 1px rgb(83 177 95 / 18%),
             0 0 28px 2px rgb(83 177 95 / 10%);
 }
 
 .modal-panel--stats {
-    height: 341px;
+    height: min(60dvh, 500px);
+    min-height: 400px;
 }
 
 .modal-panel--about {
-    height: 464px;
-    margin-top: -15px;
+    height: min(82dvh, 700px);
+    min-height: 560px;
 }
 
 .modal-panel--privacy {
-    height: 390px;
+    height: min(68dvh, 570px);
+    min-height: 470px;
 }
 
 .modal-header {
@@ -363,9 +368,9 @@ footer {
 }
 
 .modal-title {
-    font-family: "Alata:Regular", sans-serif;
-    font-size: 24px;
-    font-weight: 400;
+    font-family: var(--font-label);
+    font-size: 26px;
+    font-weight: 700;
     line-height: 1.1;
 }
 
@@ -381,13 +386,15 @@ footer {
 .modal-copy {
     display: flex;
     width: 255px;
+    max-width: calc(100% - 56px);
     flex: 1;
     flex-direction: column;
     justify-content: center;
-    font-family: Arial, sans-serif;
-    font-size: 12px;
+    font-family: var(--font-supporting);
+    font-size: 13px;
     font-weight: 300;
-    line-height: normal;
+    line-height: 1.55;
+    text-align: center;
 }
 
 .modal-section + .modal-section {
@@ -396,7 +403,10 @@ footer {
 
 .modal-section strong {
     display: block;
-    font-weight: 600;
+    margin-bottom: 3px;
+    font-family: var(--font-label);
+    font-size: 14px;
+    font-weight: 700;
 }
 
 .modal-panel--about .modal-header {
@@ -404,9 +414,16 @@ footer {
 }
 
 .modal-panel--about .modal-copy {
-    width: 246px;
-    justify-content: flex-start;
-    padding-top: 17px;
+    width: 260px;
+    max-width: calc(100% - 56px);
+    align-items: center;
+    justify-content: center;
+    padding-top: 0;
+    text-align: center;
+}
+
+.modal-panel--about .modal-section {
+    width: 100%;
 }
 
 .modal-panel--about .modal-section + .modal-section {
@@ -415,6 +432,7 @@ footer {
 
 .modal-panel--privacy .modal-copy {
     width: 246px;
+    max-width: calc(100% - 34px);
 }
 
 .modal-button {

@@ -6,6 +6,7 @@ const FINISH_WORD = "SPIT";
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const PUZZLE_ID = "001";
 
+// ======================================== MODALS ========================================
 type ModalName = "how-to" | "stats" | "privacy" | "about";
 
 const modalTitles: Record<ModalName, string> = {
@@ -54,8 +55,7 @@ function GameModal({ name, onClose }: { name: ModalName; onClose: () => void }) 
                 <div className={styles.modalSection}>
                   <strong>The caveat</strong>
                   <p>You can only change one letter at a time.</p>
-                  <p>Each word must be exactly one letter different</p>
-                  <p>from the previous word.</p>
+                  <p>Each word must be exactly one letter different from the previous word.</p>
                 </div>
               </div>
           )}
@@ -116,6 +116,8 @@ function GameModal({ name, onClose }: { name: ModalName; onClose: () => void }) 
   );
 }
 
+// ======================================== WORD ROW COMPONENT ========================================
+
 function WordRow({
                    word,
                    submitted = false,
@@ -150,6 +152,7 @@ function WordRow({
   );
 }
 
+// ======================================== KEY IN KEYBOARD ========================================
 function Key({
                children,
                onPress,
@@ -172,6 +175,8 @@ function Key({
       </button>
   );
 }
+
+// ======================================== MAIN APP ========================================
 
 export default function App({ wordListSource }: { wordListSource: readonly string[] }) {
   const wordList = useMemo(
