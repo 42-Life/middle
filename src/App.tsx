@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type {DailyPuzzleConfig} from "./lib/dailyPuzzle.ts";
-import {useDailyPuzzle} from "./lib/useDailyPuzzle.ts";
-import {styles} from "./constants/styles.ts";
+import { PostGameModal } from "./components/PostGameModal";
+import { StatsDistributionTable } from "./components/StatsDistributionTable";
+import { styles } from "./constants/styles";
+import type { GameResult } from "./constants/types";
+import type { DailyPuzzleConfig } from "./lib/dailyPuzzle";
+import { buildStepDistribution, loadGameResults, recordGameResult } from "./lib/gameStats";
+import { findOptimalSolution } from "./lib/optimalSolution";
+import { useDailyPuzzle } from "./lib/useDailyPuzzle";
 
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 
@@ -53,6 +58,8 @@ function GameModal({
                        onDarkModeChange,
                        suggestionMode,
                        onSuggestionModeChange,
+                       distribution,
+                       completedGames,
                    }: {
     name: ModalName;
     onClose: () => void;
@@ -60,6 +67,8 @@ function GameModal({
     onDarkModeChange: () => void;
     suggestionMode: boolean;
     onSuggestionModeChange: () => void;
+    distribution: ReturnType<typeof buildStepDistribution>;
+    completedGames: number;
 }) {
     const panelClass = {
         "how-to": styles.modalPanelHowTo,
@@ -149,6 +158,15 @@ function GameModal({
                             <strong>Game data</strong>
                             <p>Clearing your browser data may also clear your saved results and statistics.</p>
                         </div>
+                    </div>
+                )}
+
+                {name === "stats" && (
+                    <div className={styles.modalStats}>
+                        <p>
+                            Completed puzzles: <strong>{completedGames}</strong>
+                        </p>
+                        <StatsDistributionTable distribution={distribution} />
                     </div>
                 )}
 
@@ -270,6 +288,8 @@ export default function App({
     const [darkModeSelected, setDarkModeSelected] = useState(true);
     const [suggestionMode, setSuggestionMode] = useState(true);
     const [suggestionIndex, setSuggestionIndex] = useState(0);
+    const [gameResults, setGameResults] = useState(loadGameResults);
+    const [postGameResult, setPostGameResult] = useState<GameResult | null>(null);
     const boardRef = useRef<HTMLDivElement>(null);
     const suggestionAreaRef = useRef<HTMLDivElement>(null);
     const formattedDate = useMemo(
@@ -282,6 +302,11 @@ export default function App({
         [puzzle.dateKey],
     );
     const previousWord = submittedWords.at(-1) ?? puzzle.startWord;
+    const optimalSolution = useMemo(
+        () => findOptimalSolution(wordListSource, puzzle.startWord, puzzle.finishWord),
+        [puzzle.finishWord, puzzle.startWord, wordListSource],
+    );
+    const stepDistribution = useMemo(() => buildStepDistribution(gameResults), [gameResults]);
     const suggestions = useMemo(
         () =>
             wordListSource
@@ -301,6 +326,7 @@ export default function App({
         setHasHiddenAbove(false);
         setHasHiddenBelow(false);
         setSuggestionIndex(0);
+        setPostGameResult(null);
     }, [puzzle.dateKey, puzzle.startWord]);
 
     useEffect(() => {
@@ -335,35 +361,75 @@ export default function App({
         setGuess((current) => current.slice(0, -1));
     }, []);
 
+    const submitWord = useCallback(
+        (word: string) => {
+            if (word.length < 4) {
+                setMessage("Not enough letters");
+                return;
+            }
+
+            if (!wordList.has(word)) {
+                setMessage("Word not in word list");
+                return;
+            }
+
+            if (word === previousWord) {
+                setMessage("Word is the same as previous word");
+                return;
+            }
+
+            if (!isNextWord(word, previousWord)) {
+                setMessage("Word not one letter different");
+                return;
+            }
+
+            const completedWords = [...submittedWords, word];
+            setSubmittedWords(completedWords);
+            setGuess("");
+            setMessage("");
+
+            if (word === puzzle.finishWord) {
+                const guesses = completedWords.length - 1;
+                const optimalGuesses = optimalSolution?.guesses ?? guesses;
+                const result: GameResult = {
+                    puzzleNumber: puzzle.puzzleNumber,
+                    dateKey: puzzle.dateKey,
+                    startWord: puzzle.startWord,
+                    finishWord: puzzle.finishWord,
+                    guesses,
+                    optimalGuesses,
+                    extraSteps: Math.max(0, guesses - optimalGuesses),
+                    completedAt: new Date().toISOString(),
+                    words: completedWords,
+                    suggestionMode,
+                };
+
+                const updatedResults = recordGameResult(result);
+                setGameResults(updatedResults);
+                setPostGameResult(result);
+                setComplete(true);
+            }
+        },
+        [
+            optimalSolution?.guesses,
+            previousWord,
+            puzzle.dateKey,
+            puzzle.finishWord,
+            puzzle.puzzleNumber,
+            puzzle.startWord,
+            submittedWords,
+            suggestionMode,
+            wordList,
+        ],
+    );
+
     const submitGuess = useCallback(() => {
         if (guess.length < 4) {
             setMessage("Not enough letters");
             return;
         }
-
-        if (!wordList.has(guess)) {
-            setMessage("Word not in word list");
-            return;
-        }
-
-        if (guess === previousWord) {
-            setMessage("Word is the same as previous word");
-            return;
-        }
-
-        if (!isNextWord(guess, previousWord)) {
-            setMessage("Word not one letter different");
-            return;
-        }
-
-        setSubmittedWords((words) => [...words, guess]);
-        setGuess("");
-        setMessage("");
-
-        if (guess === puzzle.finishWord) {
-            setComplete(true);
-        }
-    }, [guess, previousWord, puzzle.finishWord, wordList]);
+        submitWord(guess);
+    }, [guess, submitWord]);
 
     const fillSelectedSuggestion = useCallback(() => {
         if (!selectedSuggestion) {
@@ -587,8 +653,7 @@ export default function App({
                                 key={word}
                                 onClick={() => {
                                     if (isActive) {
-                                        setGuess(word);
-                                        setMessage("");
+                                        submitWord(word);
                                     } else {
                                         setSuggestionIndex(index);
                                     }
@@ -639,12 +704,22 @@ export default function App({
 
             {activeModal && (
                 <GameModal
+                    completedGames={gameResults.length}
                     darkModeSelected={darkModeSelected}
+                    distribution={stepDistribution}
                     name={activeModal}
                     onClose={() => setActiveModal(null)}
                     onDarkModeChange={() => setDarkModeSelected((selected) => !selected)}
                     onSuggestionModeChange={() => setSuggestionMode((enabled) => !enabled)}
                     suggestionMode={suggestionMode}
+                />
+            )}
+            {postGameResult && (
+                <PostGameModal
+                    darkMode={darkModeSelected}
+                    distribution={stepDistribution}
+                    onClose={() => setPostGameResult(null)}
+                    result={postGameResult}
                 />
             )}
         </main>

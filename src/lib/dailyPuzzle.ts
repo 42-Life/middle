@@ -117,8 +117,7 @@ export function createDailyPuzzle(
         (component) => (component.length * (component.length - 1)) / 2,
     );
     const pairCount = componentPairCounts.reduce((total, count) => total + count, 0);
-    const puzzleNumber =
-        dateKeyToDayNumber(dateKey) - dateKeyToDayNumber(config.epochLocalDate) + 1;
+    const puzzleNumber = dateKeyToDayNumber(dateKey) - dateKeyToDayNumber(config.epochLocalDate) + 1;
 
     if (puzzleNumber < 1) {
         throw new Error("The requested date is before the daily puzzle schedule begins.");
@@ -139,10 +138,7 @@ export function createDailyPuzzle(
         componentIndex += 1;
     }
 
-    const [first, second] = selectPairFromComponent(
-        components[componentIndex],
-        permutedIndex,
-    );
+    const [first, second] = selectPairFromComponent(components[componentIndex], permutedIndex);
     const reverse = hashString(`${config.seed}:${puzzleNumber}:direction`) % 2 === 1;
 
     return {
