@@ -5,20 +5,67 @@ import {styles} from "./constants/styles.ts";
 
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 
-type ModalName = "how-to" | "stats" | "privacy" | "about";
+type ModalName = "how-to" | "stats" | "privacy" | "preferences" | "about";
+
+function isNextWord(word: string, previousWord: string) {
+    return (
+        word !== previousWord &&
+        word.length === previousWord.length &&
+        word.split("").filter((letter, index) => letter !== previousWord[index]).length === 1
+    );
+}
 
 const modalTitles: Record<ModalName, string> = {
     "how-to": "How To Play",
     stats: "Your Stats",
     privacy: "Privacy",
+    preferences: "Preferences",
     about: "About",
 };
 
-function GameModal({ name, onClose }: { name: ModalName; onClose: () => void }) {
+function PreferenceSwitch({
+                              checked,
+                              label,
+                              onChange,
+                          }: {
+    checked: boolean;
+    label: string;
+    onChange: () => void;
+}) {
+    return (
+        <button
+            aria-checked={checked}
+            aria-label={label}
+            className={`${styles.switch}${checked ? ` ${styles.switchOn}` : ""}`}
+            onClick={onChange}
+            role="switch"
+            type="button"
+        >
+            <span className={styles.switchThumb} />
+        </button>
+    );
+}
+
+function GameModal({
+                       name,
+                       onClose,
+                       darkModeSelected,
+                       onDarkModeChange,
+                       suggestionMode,
+                       onSuggestionModeChange,
+                   }: {
+    name: ModalName;
+    onClose: () => void;
+    darkModeSelected: boolean;
+    onDarkModeChange: () => void;
+    suggestionMode: boolean;
+    onSuggestionModeChange: () => void;
+}) {
     const panelClass = {
         "how-to": styles.modalPanelHowTo,
         stats: styles.modalPanelStats,
         privacy: styles.modalPanelPrivacy,
+        preferences: styles.modalPanelPreferences,
         about: styles.modalPanelAbout,
     }[name];
 
@@ -105,9 +152,36 @@ function GameModal({ name, onClose }: { name: ModalName; onClose: () => void }) 
                     </div>
                 )}
 
+                {name === "preferences" && (
+                    <div className={styles.preferences}>
+                        <div className={styles.preferenceRow}>
+                            <div className={styles.preferenceText}>
+                                <strong className={styles.preferenceLabel}>Dark mode</strong>
+                                <span className={styles.preferenceHint}>Light / dark appearance</span>
+                            </div>
+                            <PreferenceSwitch
+                                checked={darkModeSelected}
+                                label="Dark mode"
+                                onChange={onDarkModeChange}
+                            />
+                        </div>
+                        <div className={styles.preferenceRow}>
+                            <div className={styles.preferenceText}>
+                                <strong className={styles.preferenceLabel}>Suggestion mode</strong>
+                                <span className={styles.preferenceHint}>Show valid next words</span>
+                            </div>
+                            <PreferenceSwitch
+                                checked={suggestionMode}
+                                label="Suggestion mode"
+                                onChange={onSuggestionModeChange}
+                            />
+                        </div>
+                    </div>
+                )}
+
                 {name !== "stats" && (
                     <button className={styles.modalButton} onClick={onClose} type="button">
-                        Start Playing
+                        {name === "preferences" ? "Done" : "Start Playing"}
                     </button>
                 )}
             </section>
@@ -193,7 +267,11 @@ export default function App({
     const [hasHiddenAbove, setHasHiddenAbove] = useState(false);
     const [hasHiddenBelow, setHasHiddenBelow] = useState(false);
     const [activeModal, setActiveModal] = useState<ModalName | null>(null);
+    const [darkModeSelected, setDarkModeSelected] = useState(true);
+    const [suggestionMode, setSuggestionMode] = useState(true);
+    const [suggestionIndex, setSuggestionIndex] = useState(0);
     const boardRef = useRef<HTMLDivElement>(null);
+    const suggestionAreaRef = useRef<HTMLDivElement>(null);
     const formattedDate = useMemo(
         () =>
             new Intl.DateTimeFormat("en-US", {
@@ -203,6 +281,17 @@ export default function App({
             }).format(new Date(`${puzzle.dateKey}T00:00:00`)),
         [puzzle.dateKey],
     );
+    const previousWord = submittedWords.at(-1) ?? puzzle.startWord;
+    const suggestions = useMemo(
+        () =>
+            wordListSource
+                .map((word) => word.toUpperCase())
+                .filter((word) => word.startsWith(guess) && isNextWord(word, previousWord))
+                .sort(),
+        [guess, previousWord, wordListSource],
+    );
+    const normalizedSuggestionIndex = Math.min(suggestionIndex, Math.max(suggestions.length - 1, 0));
+    const selectedSuggestion = suggestions[normalizedSuggestionIndex];
 
     useEffect(() => {
         setSubmittedWords([puzzle.startWord]);
@@ -211,7 +300,22 @@ export default function App({
         setComplete(false);
         setHasHiddenAbove(false);
         setHasHiddenBelow(false);
+        setSuggestionIndex(0);
     }, [puzzle.dateKey, puzzle.startWord]);
+
+    useEffect(() => {
+        setSuggestionIndex(suggestions.length > 2 ? 1 : 0);
+    }, [guess, previousWord, suggestions.length]);
+
+    useEffect(() => {
+        const area = suggestionAreaRef.current;
+        const activeOption = area?.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (!area || !activeOption) return;
+
+        const targetLeft =
+            activeOption.offsetLeft - area.clientWidth / 2 + activeOption.offsetWidth / 2;
+        area.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+    }, [normalizedSuggestionIndex, suggestions]);
 
     const updateScrollIndicators = useCallback(() => {
         const board = boardRef.current;
@@ -242,17 +346,12 @@ export default function App({
             return;
         }
 
-        const previousWord = submittedWords.at(-1) ?? puzzle.startWord;
         if (guess === previousWord) {
             setMessage("Word is the same as previous word");
             return;
         }
 
-        const changedLetters = guess
-            .split("")
-            .filter((letter, index) => letter !== previousWord[index]).length;
-
-        if (changedLetters !== 1) {
+        if (!isNextWord(guess, previousWord)) {
             setMessage("Word not one letter different");
             return;
         }
@@ -264,7 +363,32 @@ export default function App({
         if (guess === puzzle.finishWord) {
             setComplete(true);
         }
-    }, [guess, puzzle.finishWord, puzzle.startWord, submittedWords, wordList]);
+    }, [guess, previousWord, puzzle.finishWord, wordList]);
+
+    const fillSelectedSuggestion = useCallback(() => {
+        if (!selectedSuggestion) {
+            submitGuess();
+            return;
+        }
+
+        if (guess !== selectedSuggestion) {
+            setGuess(selectedSuggestion);
+            setMessage("");
+            return;
+        }
+
+        submitGuess();
+    }, [guess, selectedSuggestion, submitGuess]);
+
+    const moveSuggestion = useCallback(
+        (direction: -1 | 1) => {
+            if (suggestions.length < 2) return;
+            setSuggestionIndex((current) =>
+                Math.max(0, Math.min(current + direction, suggestions.length - 1)),
+            );
+        },
+        [suggestions.length],
+    );
 
     useEffect(() => {
         const board = boardRef.current;
@@ -278,6 +402,14 @@ export default function App({
         const handleKeyDown = (event: KeyboardEvent) => {
             if (activeModal) {
                 if (event.key === "Escape") setActiveModal(null);
+                return;
+            }
+
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                if (suggestionMode && !complete && !message && suggestions.length) {
+                    event.preventDefault();
+                    moveSuggestion(event.key === "ArrowLeft" ? -1 : 1);
+                }
                 return;
             }
 
@@ -303,13 +435,28 @@ export default function App({
                 deleteLetter();
             } else if (event.key === "Enter") {
                 event.preventDefault();
-                submitGuess();
+                if (suggestionMode) {
+                    fillSelectedSuggestion();
+                } else {
+                    submitGuess();
+                }
             }
         };
 
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [activeModal, complete, deleteLetter, enterLetter, submitGuess]);
+    }, [
+        activeModal,
+        complete,
+        deleteLetter,
+        enterLetter,
+        fillSelectedSuggestion,
+        message,
+        moveSuggestion,
+        suggestionMode,
+        submitGuess,
+        suggestions.length,
+    ]);
 
     const pressLetter = (letter: string) => {
         if (!complete) enterLetter(letter);
@@ -348,6 +495,15 @@ export default function App({
                         }}
                     >
                         Privacy
+                    </a>
+                    <a
+                        href="#preferences"
+                        onClick={(event) => {
+                            event.preventDefault();
+                            setActiveModal("preferences");
+                        }}
+                    >
+                        Preferences
                     </a>
                     <a
                         href="#about"
@@ -390,9 +546,7 @@ export default function App({
                                 key={`${index}-${word}`}
                             />
                         ))}
-                        {!complete && (
-                            <WordRow word={guess} active finishWord={puzzle.finishWord} />
-                        )}
+                        {!complete && <WordRow word={guess} active finishWord={puzzle.finishWord} />}
                     </div>
                     <div
                         className={`${styles.scrollFade} ${styles.scrollFadeTop}${hasHiddenAbove ? ` ${styles.scrollFadeVisible}` : ""}`}
@@ -405,12 +559,49 @@ export default function App({
                 </div>
             </section>
 
-            <div
-                className={`${styles.message}${complete ? ` ${styles.successMessage}` : ""}`}
-                role="status"
-            >
-                {complete ? "Congrats!" : message}
-            </div>
+            {complete || message ? (
+                <div
+                    className={`${styles.message}${complete ? ` ${styles.successMessage}` : ""}`}
+                    role="status"
+                >
+                    {complete ? "Congrats!" : message}
+                </div>
+            ) : suggestionMode ? (
+                <div
+                    aria-label="Word suggestions"
+                    className={styles.suggestionArea}
+                    ref={suggestionAreaRef}
+                    onWheel={(event) => {
+                        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+                        event.currentTarget.scrollLeft += event.deltaY;
+                    }}
+                    role="listbox"
+                >
+                    {suggestions.map((word, index) => {
+                        const isActive = word === selectedSuggestion;
+
+                        return (
+                            <button
+                                aria-selected={isActive}
+                                className={`${styles.suggestionOption}${isActive ? ` ${styles.activeSuggestion}` : ""}`}
+                                key={word}
+                                onClick={() => {
+                                    if (isActive) {
+                                        setGuess(word);
+                                        setMessage("");
+                                    } else {
+                                        setSuggestionIndex(index);
+                                    }
+                                }}
+                                role="option"
+                                type="button"
+                            >
+                                {word}
+                            </button>
+                        );
+                    })}
+                </div>
+            ) : null}
 
             <section className={styles.keyboard} aria-label="On-screen keyboard">
                 <div className={styles.keyRow}>
@@ -428,7 +619,7 @@ export default function App({
                     ))}
                 </div>
                 <div className={styles.keyRow}>
-                    <Key wide onPress={submitGuess}>
+                    <Key wide onPress={suggestionMode ? fillSelectedSuggestion : submitGuess}>
                         Enter
                     </Key>
                     {KEY_ROWS[2].split("").map((letter) => (
@@ -446,7 +637,16 @@ export default function App({
                 {formattedDate} | #{String(puzzle.puzzleNumber).padStart(3, "0")}
             </footer>
 
-            {activeModal && <GameModal name={activeModal} onClose={() => setActiveModal(null)} />}
+            {activeModal && (
+                <GameModal
+                    darkModeSelected={darkModeSelected}
+                    name={activeModal}
+                    onClose={() => setActiveModal(null)}
+                    onDarkModeChange={() => setDarkModeSelected((selected) => !selected)}
+                    onSuggestionModeChange={() => setSuggestionMode((enabled) => !enabled)}
+                    suggestionMode={suggestionMode}
+                />
+            )}
         </main>
     );
 }
