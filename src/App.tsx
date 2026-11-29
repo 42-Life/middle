@@ -216,17 +216,17 @@ function GameModal({
 
                 {name === "preferences" && (
                     <div className={styles.preferences}>
-                        <div className={styles.preferenceRow}>
-                            <div className={styles.preferenceText}>
-                                <strong className={styles.preferenceLabel}>Dark mode</strong>
-                                <span className={styles.preferenceHint}>Light / dark appearance</span>
-                            </div>
-                            <PreferenceSwitch
-                                checked={darkModeSelected}
-                                label="Dark mode"
-                                onChange={onDarkModeChange}
-                            />
-                        </div>
+                        {/*<div className={styles.preferenceRow}>*/}
+                        {/*    <div className={styles.preferenceText}>*/}
+                        {/*        <strong className={styles.preferenceLabel}>Dark mode</strong>*/}
+                        {/*        <span className={styles.preferenceHint}>Light / dark appearance</span>*/}
+                        {/*    </div>*/}
+                        {/*    <PreferenceSwitch*/}
+                        {/*        checked={darkModeSelected}*/}
+                        {/*        label="Dark mode"*/}
+                        {/*        onChange={onDarkModeChange}*/}
+                        {/*    />*/}
+                        {/*</div>*/}
                         <div className={styles.preferenceRow}>
                             <div className={styles.preferenceText}>
                                 <strong className={styles.preferenceLabel}>Suggestion mode</strong>
