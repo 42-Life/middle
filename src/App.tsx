@@ -25,6 +25,8 @@ function isNextWord(word: string, previousWord: string) {
     );
 }
 
+// TODO: Reactivate dark mode variables and useStates, when Light Mode is implemented
+
 const modalTitles: Record<ModalName, string> = {
     "how-to": "How To Play",
     stats: "Your Stats",
@@ -59,8 +61,8 @@ function PreferenceSwitch({
 function GameModal({
                        name,
                        onClose,
-                       darkModeSelected,
-                       onDarkModeChange,
+                       // darkModeSelected,
+                       // onDarkModeChange,
                        suggestionMode,
                        onSuggestionModeChange,
                        distribution,
@@ -69,8 +71,8 @@ function GameModal({
                    }: {
     name: ModalName;
     onClose: () => void;
-    darkModeSelected: boolean;
-    onDarkModeChange: () => void;
+    // darkModeSelected: boolean;
+    // onDarkModeChange: () => void;
     suggestionMode: boolean;
     onSuggestionModeChange: () => void;
     distribution: ReturnType<typeof buildStepDistribution>;
@@ -329,7 +331,7 @@ export default function App({
     const [hasHiddenAbove, setHasHiddenAbove] = useState(false);
     const [hasHiddenBelow, setHasHiddenBelow] = useState(false);
     const [activeModal, setActiveModal] = useState<ModalName | null>(null);
-    const [darkModeSelected, setDarkModeSelected] = useState(true);
+    // const [darkModeSelected, setDarkModeSelected] = useState(true);
     const [suggestionMode, setSuggestionMode] = useState(true);
     const [suggestionIndex, setSuggestionIndex] = useState(0);
     const [gameResults, setGameResults] = useState(loadGameResults);
@@ -789,11 +791,11 @@ export default function App({
 
             {activeModal && (
                 <GameModal
-                    darkModeSelected={darkModeSelected}
+                    // darkModeSelected={darkModeSelected}
                     distribution={stepDistribution}
                     name={activeModal}
                     onClose={() => setActiveModal(null)}
-                    onDarkModeChange={() => setDarkModeSelected((selected) => !selected)}
+                    // onDarkModeChange={() => setDarkModeSelected((selected) => !selected)}
                     onSuggestionModeChange={() => setSuggestionMode((enabled) => !enabled)}
                     summary={statsSummary}
                     suggestionMode={suggestionMode}
@@ -802,7 +804,7 @@ export default function App({
             )}
             {postGameResult && postGameOpen && (
                 <PostGameModal
-                    darkMode={darkModeSelected}
+                    darkMode={true} // change to darkModeSelected when light mode is implemented
                     distribution={stepDistribution}
                     onClose={() => setPostGameOpen(false)}
                     result={postGameResult}
