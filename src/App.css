@@ -107,6 +107,7 @@ nav a {
 .game-content {
     width: min(100% - 32px, 270px);
     margin: 52px auto 0;
+    --board-visible-rows: 5;
 }
 
 .word-pair {
@@ -139,7 +140,11 @@ nav a {
 
 .board {
     display: grid;
-    max-height: 341px;
+    /*max-height: 341px;*/
+    max-height: calc(
+            var(--board-visible-rows) * var(--size-letter-box) +
+            (var(--board-visible-rows) - 1) * var(--size-board-gap)
+    );
     overflow-y: auto;
     gap: var(--size-board-gap);
     overscroll-behavior: contain;
@@ -519,18 +524,26 @@ footer {
 }
 
 .post-game-panel {
-    padding: 32px 28px 32px;
-    overflow: hidden;
+    /*padding: 32px 28px 32px;*/
+    /*overflow: hidden;*/
+    /*text-align: center;*/
+
+    /*--modal-scale: 1.5;*/
+    /*zoom: var(--modal-scale);*/
+
+    /*!* Keep the panel inside the viewport. Zoom multiplies lengths, so divide the limits by the scale. *!*/
+    /*!*width: min(calc((100vw - 32px) / var(--modal-scale)), 289px);*!*/
+    /*height: min(calc((100dvh - 32px) / var(--modal-scale)), 467px);*/
+    /*min-height: min(calc((100dvh - 32px) / var(--modal-scale)), 467px);*/
+    /*max-height: calc((100dvh - 32px) / var(--modal-scale));*/
+    padding: 32px 28px;
     text-align: center;
+    height: min(467px, var(--modal-max-h));
+    min-height: 0;
+}
 
-    --modal-scale: 1.5;
-    zoom: var(--modal-scale);
-
-    /* Keep the panel inside the viewport. Zoom multiplies lengths, so divide the limits by the scale. */
-    /*width: min(calc((100vw - 32px) / var(--modal-scale)), 289px);*/
-    height: min(calc((100dvh - 32px) / var(--modal-scale)), 467px);
-    min-height: min(calc((100dvh - 32px) / var(--modal-scale)), 467px);
-    max-height: calc((100dvh - 32px) / var(--modal-scale));
+.post-game-panel > * {
+    flex-shrink: 0;
 }
 
 .modal-panel--stats,
@@ -1005,9 +1018,9 @@ footer {
         align-items: center;
         padding-block: 16px;
 
-        --modal-scale: 1.5;
-        --modal-max-w: calc((100vw - 32px) / var(--modal-scale));
-        --modal-max-h: calc((100dvh - 32px) / var(--modal-scale));
+        /*--modal-scale: 1.5;*/
+        /*--modal-max-w: calc((100vw - 32px) / var(--modal-scale));*/
+        /*--modal-max-h: calc((100dvh - 32px) / var(--modal-scale));*/
     }
 
     .modal-panel--about {
@@ -1028,5 +1041,9 @@ footer {
 }
 
 @media (max-width: 400px) {
-    .modal-layer { --modal-scale: 1.1; }
+    /*.modal-layer { --modal-scale: 1.1; }*/
+    .game-content {
+        --board-visible-rows: 4;
+    }
+    .scroll-fade { height: 32px; }
 }
