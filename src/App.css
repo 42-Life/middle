@@ -1046,4 +1046,8 @@ footer {
         --board-visible-rows: 4;
     }
     .scroll-fade { height: 32px; }
+
+    .post-game-panel {
+        padding: 32px 24px;
+    }
 }
