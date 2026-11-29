@@ -1,6 +1,9 @@
 import type { GameResult } from "../constants/types";
 
-const RESULTS_URL = "https://midd.le";
+const RESULTS_URL =
+    // "https://midd.le"
+    "https://middle-omega.vercel.app"
+;
 
 export function buildShareText(result: GameResult, darkMode: boolean) {
     const unmatchedTile = darkMode ? "⬛" : "⬜";
