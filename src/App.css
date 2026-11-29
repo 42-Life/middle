@@ -263,15 +263,20 @@ nav a {
 }
 
 .game-message--success {
-    color: #fff96b;
-    font-size: 24px;
+    color: var(--color-feedback);
+    font-size: 16px;
+    /*  Change to 14 if matching general message  */
 }
 
 .results-link {
-    color: #53b15f;
+    color: var(--color-feedback);
+    /*:hover {*/
+    /*    color: var(--color-accent);*/
+    /*}*/
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 4px;
+    font: inherit; /* borrows stiling from other messages */
 }
 
 .results-link:focus-visible {
