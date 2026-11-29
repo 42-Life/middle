@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GuessDistributionChart } from "./components/GuessDistributionChart";
 import { PostGameModal } from "./components/PostGameModal";
-import { StatsDistributionTable } from "./components/StatsDistributionTable";
 import { styles } from "./constants/styles";
 import type { GameResult } from "./constants/types";
 import type { DailyPuzzleConfig } from "./lib/dailyPuzzle";
-import { buildStepDistribution, loadGameResults, recordGameResult } from "./lib/gameStats";
+import {
+    buildStepDistribution,
+    loadGameResults,
+    recordGameResult,
+    summarizeGameResults,
+} from "./lib/gameStats";
 import { findOptimalSolution } from "./lib/optimalSolution";
 import { useDailyPuzzle } from "./lib/useDailyPuzzle";
 
@@ -59,7 +64,8 @@ function GameModal({
                        suggestionMode,
                        onSuggestionModeChange,
                        distribution,
-                       completedGames,
+                       summary,
+                       todayResult,
                    }: {
     name: ModalName;
     onClose: () => void;
@@ -68,7 +74,8 @@ function GameModal({
     suggestionMode: boolean;
     onSuggestionModeChange: () => void;
     distribution: ReturnType<typeof buildStepDistribution>;
-    completedGames: number;
+    summary: ReturnType<typeof summarizeGameResults>;
+    todayResult: GameResult | null;
 }) {
     const panelClass = {
         "how-to": styles.modalPanelHowTo,
@@ -103,14 +110,12 @@ function GameModal({
                         </div>
                         <div className={styles.modalSection}>
                             <strong>Your challenge?</strong>
-                            <p>Get from the start word to the finish word</p>
-                            <p>in as few steps as possible.</p>
+                            <p>Get from the start word to the finish word in as few steps as possible.</p>
                         </div>
                         <div className={styles.modalSection}>
                             <strong>The caveat</strong>
                             <p>You can only change one letter at a time.</p>
-                            <p>Each word must be exactly one letter different</p>
-                            <p>from the previous word.</p>
+                            <p>Each word must be exactly one letter different from the previous word.</p>
                         </div>
                     </div>
                 )}
@@ -162,11 +167,50 @@ function GameModal({
                 )}
 
                 {name === "stats" && (
-                    <div className={styles.modalStats}>
-                        <p>
-                            Completed puzzles: <strong>{completedGames}</strong>
-                        </p>
-                        <StatsDistributionTable distribution={distribution} />
+                    <div className={styles.statsScreen}>
+                        <h3>Today’s Game</h3>
+                        <div className={styles.todayStats}>
+                            <div>
+                                <strong>{todayResult?.guesses ?? "—"}</strong>
+                                <span>Steps Used</span>
+                            </div>
+                            <div>
+                                <strong>{todayResult?.extraSteps ?? "—"}</strong>
+                                <span>Above Optimal</span>
+                            </div>
+                            <div>
+                                <strong>{todayResult?.optimalGuesses ?? "—"}</strong>
+                                <span>Optimal Solution</span>
+                            </div>
+                        </div>
+                        <h3>Guess Distribution</h3>
+                        <GuessDistributionChart
+                            distribution={distribution}
+                            highlightedExtraSteps={todayResult?.extraSteps}
+                        />
+                        <h3>All Time Stats</h3>
+                        <div className={styles.statsAllTime}>
+                            <div>
+                                <strong>{summary.currentStreak}</strong>
+                                <span>Current Streak</span>
+                            </div>
+                            <div>
+                                <strong>{summary.longestStreak}</strong>
+                                <span>Longest Streak</span>
+                            </div>
+                            <div>
+                                <strong>{summary.averageExtraSteps.toFixed(1)}</strong>
+                                <span>Avg Extra Steps</span>
+                            </div>
+                            <div>
+                                <strong>{summary.wins}</strong>
+                                <span>Wins</span>
+                            </div>
+                            <div>
+                                <strong>{summary.winRate}</strong>
+                                <span>Win Rate %</span>
+                            </div>
+                        </div>
                     </div>
                 )}
 
@@ -290,8 +334,12 @@ export default function App({
     const [suggestionIndex, setSuggestionIndex] = useState(0);
     const [gameResults, setGameResults] = useState(loadGameResults);
     const [postGameResult, setPostGameResult] = useState<GameResult | null>(null);
+    const [postGameOpen, setPostGameOpen] = useState(false);
+    const [congratsVisible, setCongratsVisible] = useState(false);
+    const [resultsLinkVisible, setResultsLinkVisible] = useState(false);
     const boardRef = useRef<HTMLDivElement>(null);
     const suggestionAreaRef = useRef<HTMLDivElement>(null);
+    const winTimersRef = useRef<number[]>([]);
     const formattedDate = useMemo(
         () =>
             new Intl.DateTimeFormat("en-US", {
@@ -307,6 +355,7 @@ export default function App({
         [puzzle.finishWord, puzzle.startWord, wordListSource],
     );
     const stepDistribution = useMemo(() => buildStepDistribution(gameResults), [gameResults]);
+    const statsSummary = useMemo(() => summarizeGameResults(gameResults), [gameResults]);
     const suggestions = useMemo(
         () =>
             wordListSource
@@ -319,15 +368,30 @@ export default function App({
     const selectedSuggestion = suggestions[normalizedSuggestionIndex];
 
     useEffect(() => {
-        setSubmittedWords([puzzle.startWord]);
+        const savedResult = loadGameResults().find(
+            (result) => result.dateKey === puzzle.dateKey && result.puzzleNumber === puzzle.puzzleNumber,
+        );
+        setSubmittedWords(savedResult?.words ?? [puzzle.startWord]);
         setGuess("");
         setMessage("");
-        setComplete(false);
+        setComplete(Boolean(savedResult));
         setHasHiddenAbove(false);
         setHasHiddenBelow(false);
         setSuggestionIndex(0);
-        setPostGameResult(null);
-    }, [puzzle.dateKey, puzzle.startWord]);
+        setPostGameResult(savedResult ?? null);
+        setPostGameOpen(false);
+        setCongratsVisible(false);
+        setResultsLinkVisible(Boolean(savedResult));
+        winTimersRef.current.forEach(window.clearTimeout);
+        winTimersRef.current = [];
+    }, [puzzle.dateKey, puzzle.puzzleNumber, puzzle.startWord]);
+
+    useEffect(
+        () => () => {
+            winTimersRef.current.forEach(window.clearTimeout);
+        },
+        [],
+    );
 
     useEffect(() => {
         setSuggestionIndex(suggestions.length > 2 ? 1 : 0);
@@ -408,6 +472,16 @@ export default function App({
                 setGameResults(updatedResults);
                 setPostGameResult(result);
                 setComplete(true);
+                setCongratsVisible(false);
+                setResultsLinkVisible(false);
+                winTimersRef.current.forEach(window.clearTimeout);
+                winTimersRef.current = [
+                    window.setTimeout(() => setCongratsVisible(true), 820),
+                    window.setTimeout(() => {
+                        setPostGameOpen(true);
+                        setResultsLinkVisible(true);
+                    }, 1900),
+                ];
             }
         },
         [
@@ -625,12 +699,23 @@ export default function App({
                 </div>
             </section>
 
-            {complete || message ? (
-                <div
-                    className={`${styles.message}${complete ? ` ${styles.successMessage}` : ""}`}
-                    role="status"
-                >
-                    {complete ? "Congrats!" : message}
+            {complete ? (
+                <div className={`${styles.message} ${styles.successMessage}`} role="status">
+                    {resultsLinkVisible ? (
+                        <button
+                            className={styles.resultsLink}
+                            onClick={() => setPostGameOpen(true)}
+                            type="button"
+                        >
+                            See Results
+                        </button>
+                    ) : congratsVisible ? (
+                        "Congrats!"
+                    ) : null}
+                </div>
+            ) : message ? (
+                <div className={styles.message} role="status">
+                    {message}
                 </div>
             ) : suggestionMode ? (
                 <div
@@ -704,22 +789,24 @@ export default function App({
 
             {activeModal && (
                 <GameModal
-                    completedGames={gameResults.length}
                     darkModeSelected={darkModeSelected}
                     distribution={stepDistribution}
                     name={activeModal}
                     onClose={() => setActiveModal(null)}
                     onDarkModeChange={() => setDarkModeSelected((selected) => !selected)}
                     onSuggestionModeChange={() => setSuggestionMode((enabled) => !enabled)}
+                    summary={statsSummary}
                     suggestionMode={suggestionMode}
+                    todayResult={postGameResult}
                 />
             )}
-            {postGameResult && (
+            {postGameResult && postGameOpen && (
                 <PostGameModal
                     darkMode={darkModeSelected}
                     distribution={stepDistribution}
-                    onClose={() => setPostGameResult(null)}
+                    onClose={() => setPostGameOpen(false)}
                     result={postGameResult}
+                    summary={statsSummary}
                 />
             )}
         </main>

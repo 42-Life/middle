@@ -1,32 +1,32 @@
 import { useEffect, useMemo, useState } from "react";
 import { styles } from "../constants/styles";
-import type { GameResult, StepDistributionRow } from "../constants/types";
+import type { GameResult, GameStatsSummary, StepDistributionRow } from "../constants/types";
 import { buildShareText } from "../lib/shareResults";
-import { StatsDistributionTable } from "./StatsDistributionTable";
+import { GuessDistributionChart } from "./GuessDistributionChart";
 
 function timeUntilLocalMidnight(now: Date) {
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
     const totalMinutes = Math.max(0, Math.ceil((midnight.getTime() - now.getTime()) / 60_000));
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
-    return `${hours} ${hours === 1 ? "hour" : "hours"}, ${minutes} ${
-        minutes === 1 ? "minute" : "minutes"
-    }`;
+    return `${hours} ${hours === 1 ? "hr" : "hrs"}, ${minutes} ${minutes === 1 ? "min" : "mins"}`;
 }
 
 export function PostGameModal({
                                   result,
                                   distribution,
+                                  summary,
                                   darkMode,
                                   onClose,
                               }: {
     result: GameResult;
     distribution: readonly StepDistributionRow[];
+    summary: GameStatsSummary;
     darkMode: boolean;
     onClose: () => void;
 }) {
     const [now, setNow] = useState(() => new Date());
-    const [shareStatus, setShareStatus] = useState("");
+    const [copied, setCopied] = useState(false);
     const shareText = useMemo(() => buildShareText(result, darkMode), [darkMode, result]);
 
     useEffect(() => {
@@ -66,27 +66,9 @@ export function PostGameModal({
             }
 
             if (!copied) throw new Error("Copy command was rejected");
-            setShareStatus("Results copied");
+            setCopied(true);
         } catch {
-            setShareStatus("Select the results below to copy manually");
-        }
-    };
-
-    const shareResults = async () => {
-        if (!navigator.share) {
-            await copyResults();
-            return;
-        }
-
-        try {
-            await navigator.share({
-                title: `Middle #${String(result.puzzleNumber).padStart(3, "0")}`,
-                text: shareText,
-            });
-            setShareStatus("Results shared");
-        } catch (error) {
-            if (error instanceof DOMException && error.name === "AbortError") return;
-            await copyResults();
+            setCopied(false);
         }
     };
 
@@ -99,51 +81,61 @@ export function PostGameModal({
                 onMouseDown={(event) => event.stopPropagation()}
                 role="dialog"
             >
-                <header className={styles.postGameHeader}>
-                    <h2 id="post-game-title">Congratulations!</h2>
-                    <p>
-                        {result.startWord} to {result.finishWord}
-                    </p>
-                </header>
-
-                <div className={styles.postGameBody}>
-                    <section>
-                        <h3>Today’s Challenge</h3>
-                        <p>
-                            You used <strong>{result.guesses} guesses</strong>
-                        </p>
-                        <p>
-                            The best solution was <strong>{result.optimalGuesses} guesses</strong>
-                        </p>
-                    </section>
-
-                    <section>
-                        <h3>Stats</h3>
-                        <StatsDistributionTable distribution={distribution} />
-                    </section>
-
-                    <section className={styles.shareSection}>
-                        <h3>Share</h3>
-                        <button onClick={shareResults} type="button">
-                            Share
-                        </button>
-                        <button onClick={copyResults} type="button">
-                            Copy results
-                        </button>
-                        <span aria-live="polite">{shareStatus}</span>
-                        <textarea
-                            aria-label="Share results text"
-                            className={styles.sharePreview}
-                            onFocus={(event) => event.currentTarget.select()}
-                            readOnly
-                            value={shareText}
-                        />
-                    </section>
-                </div>
-
-                <p className={styles.nextPuzzle}>
-                    Next middle in <strong>{timeUntilLocalMidnight(now)}</strong>
+                <h2 className={styles.postGameTitle} id="post-game-title">
+                    Today’s Challenge
+                </h2>
+                <p className={styles.postGamePair}>
+                    {result.startWord} to {result.finishWord}
                 </p>
+                <div className={styles.todayStats}>
+                    <div>
+                        <span>You Used</span>
+                        <strong>{result.guesses}</strong>
+                        <span>Steps</span>
+                    </div>
+                    <div>
+                        <span>Above Optimal</span>
+                        <strong>{result.extraSteps}</strong>
+                        <span>Steps</span>
+                    </div>
+                    <div>
+                        <span>Best Case</span>
+                        <strong>{result.optimalGuesses}</strong>
+                        <span>Steps</span>
+                    </div>
+                </div>
+                <h3 className={styles.distributionTitle}>Guess Distribution</h3>
+                <GuessDistributionChart
+                    distribution={distribution}
+                    highlightedExtraSteps={result.extraSteps}
+                />
+                <div className={styles.resultTotals}>
+                    <div>
+                        <strong>{summary.wins}</strong>
+                        <span>Wins</span>
+                    </div>
+                    <div>
+                        <strong>{summary.winRate}</strong>
+                        <span>% Won</span>
+                    </div>
+                    <div>
+                        <strong>{summary.currentStreak}</strong>
+                        <span>Streak</span>
+                    </div>
+                    <div>
+                        <strong>{summary.longestStreak}</strong>
+                        <span>Longest</span>
+                    </div>
+                </div>
+                <div className={styles.postGameActions}>
+                    <p className={styles.nextPuzzle}>
+                        Next middle in <strong>{timeUntilLocalMidnight(now)}</strong>
+                    </p>
+                    <button className={styles.copyResultsButton} onClick={copyResults} type="button">
+                        <img src="/assets/copy-results.svg" alt="" />
+                        {copied ? "Copied" : "Copy Results"}
+                    </button>
+                </div>
             </section>
         </div>
     );

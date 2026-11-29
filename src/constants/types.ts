@@ -19,8 +19,16 @@ export type GameResult = {
 export type StepDistributionRow = {
     key: string;
     label: string;
-    additionalSteps: number | "5+";
+    additionalSteps: number | "over-5";
     attempts: number;
+};
+
+export type GameStatsSummary = {
+    wins: number;
+    winRate: number;
+    currentStreak: number;
+    longestStreak: number;
+    averageExtraSteps: number;
 };
 
 export type StoredGameStats = {
