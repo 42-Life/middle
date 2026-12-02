@@ -357,8 +357,7 @@ export default function App({
         startX: number;
         startY: number;
         moved: boolean;
-        longPressed: boolean;
-        timerId: number;
+        reorderEnabled: boolean;
     } | null>(null);
     const wordBankPointerWordRef = useRef("");
     const suggestionDragRef = useRef<{
@@ -370,6 +369,8 @@ export default function App({
         dropIndex: number | null;
     } | null>(null);
     const suppressSuggestionClickRef = useRef("");
+    const suggestionScrollTimerRef = useRef<number | null>(null);
+    const isSuggestionScrollingRef = useRef(false);
     const entrySwipeRef = useRef<{
         pointerId: number;
         startX: number;
@@ -403,6 +404,46 @@ export default function App({
     const normalizedSuggestionIndex = Math.min(suggestionIndex, Math.max(suggestions.length - 1, 0));
     const selectedSuggestion = suggestions[normalizedSuggestionIndex];
 
+    const updateCenteredSuggestion = useCallback((area: HTMLDivElement) => {
+        const options = Array.from(area.querySelectorAll<HTMLElement>('[role="option"]'));
+        if (!options.length) return;
+
+        const viewportCenter = area.scrollLeft + area.clientWidth / 2;
+        const centeredIndex = options.reduce((closestIndex, option, index) => {
+            const optionCenter = option.offsetLeft + option.offsetWidth / 2;
+            const closestOption = options[closestIndex];
+            const closestCenter = closestOption.offsetLeft + closestOption.offsetWidth / 2;
+            return Math.abs(optionCenter - viewportCenter) < Math.abs(closestCenter - viewportCenter)
+                ? index
+                : closestIndex;
+        }, 0);
+
+        setSuggestionIndex(centeredIndex);
+        return options[centeredIndex];
+    }, []);
+
+    const handleSuggestionScroll = useCallback(
+        (event: React.UIEvent<HTMLDivElement>) => {
+            const area = event.currentTarget;
+            isSuggestionScrollingRef.current = true;
+            updateCenteredSuggestion(area);
+
+            if (suggestionScrollTimerRef.current !== null) {
+                window.clearTimeout(suggestionScrollTimerRef.current);
+            }
+            suggestionScrollTimerRef.current = window.setTimeout(() => {
+                isSuggestionScrollingRef.current = false;
+                const centeredOption = updateCenteredSuggestion(area);
+                if (!centeredOption) return;
+
+                const targetLeft =
+                    centeredOption.offsetLeft - area.clientWidth / 2 + centeredOption.offsetWidth / 2;
+                area.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+            }, 120);
+        },
+        [updateCenteredSuggestion],
+    );
+
     useEffect(() => {
         const savedResult = loadGameResults().find(
             (result) => result.dateKey === puzzle.dateKey && result.puzzleNumber === puzzle.puzzleNumber,
@@ -432,7 +473,9 @@ export default function App({
     useEffect(
         () => () => {
             winTimersRef.current.forEach(window.clearTimeout);
-            if (wordBankDragRef.current) window.clearTimeout(wordBankDragRef.current.timerId);
+            if (suggestionScrollTimerRef.current !== null) {
+                window.clearTimeout(suggestionScrollTimerRef.current);
+            }
         },
         [],
     );
@@ -456,7 +499,7 @@ export default function App({
     useEffect(() => {
         const area = suggestionAreaRef.current;
         const activeOption = area?.querySelector<HTMLElement>('[aria-selected="true"]');
-        if (!area || !activeOption) return;
+        if (!area || !activeOption || isSuggestionScrollingRef.current) return;
 
         const targetLeft =
             activeOption.offsetLeft - area.clientWidth / 2 + activeOption.offsetWidth / 2;
@@ -727,16 +770,10 @@ export default function App({
                 startX: event.clientX,
                 startY: event.clientY,
                 moved: false,
-                longPressed: false,
-                timerId: window.setTimeout(() => {
-                    const drag = wordBankDragRef.current;
-                    if (!drag || drag.pointerId !== event.pointerId || drag.moved) return;
-                    drag.longPressed = true;
-                    startWordBankNavigation(word);
-                }, 420),
+                reorderEnabled: isWordBankNavigating && activeBankWord === word,
             };
         },
-        [startWordBankNavigation],
+        [activeBankWord, isWordBankNavigating],
     );
 
     const updateBankWordDrag = useCallback(
@@ -744,15 +781,13 @@ export default function App({
             const drag = wordBankDragRef.current;
             if (!drag || drag.pointerId !== event.pointerId) return;
 
-            if (!drag.longPressed) {
-                if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 8) {
-                    drag.moved = true;
-                    window.clearTimeout(drag.timerId);
-                }
-                return;
-            }
+            const horizontalDistance = event.clientX - drag.startX;
+            const verticalDistance = event.clientY - drag.startY;
+            if (!drag.moved && Math.hypot(horizontalDistance, verticalDistance) < 8) return;
 
             drag.moved = true;
+            if (!drag.reorderEnabled || Math.abs(horizontalDistance) > Math.abs(verticalDistance)) return;
+
             setDraggingBankWord(drag.word);
 
             const target = document
@@ -772,35 +807,36 @@ export default function App({
             const drag = wordBankDragRef.current;
             if (!drag || drag.pointerId !== event.pointerId) return;
 
-            window.clearTimeout(drag.timerId);
             if (event.currentTarget.hasPointerCapture(event.pointerId)) {
                 event.currentTarget.releasePointerCapture(event.pointerId);
             }
-            const shouldTakeWord = !drag.longPressed && !drag.moved;
-            const wasDraggedOffScreen =
-                drag.longPressed &&
+            const horizontalDistance = event.clientX - drag.startX;
+            const verticalDistance = event.clientY - drag.startY;
+            const wasSwipedHorizontally =
                 drag.moved &&
-                (event.clientX <= 0 ||
-                    event.clientX >= window.innerWidth ||
-                    event.clientY <= 0 ||
-                    event.clientY >= window.innerHeight);
+                Math.abs(horizontalDistance) >= 44 &&
+                Math.abs(horizontalDistance) > Math.abs(verticalDistance);
+            const wasTapped = !drag.moved;
             wordBankDragRef.current = null;
             wordBankPointerWordRef.current = "";
             setDraggingBankWord("");
-            if (wasDraggedOffScreen) {
+            if (wasSwipedHorizontally) {
                 setWordBank((current) => current.filter((word) => word !== drag.word));
                 focusEntry();
-            } else if (shouldTakeWord) {
-                takeWordFromBank(drag.word);
+            } else if (wasTapped) {
+                if (drag.reorderEnabled) {
+                    submitWord(drag.word);
+                } else {
+                    startWordBankNavigation(drag.word);
+                }
             }
         },
-        [focusEntry, takeWordFromBank],
+        [focusEntry, startWordBankNavigation, submitWord],
     );
 
     const cancelBankWordDrag = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
         const drag = wordBankDragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
-        window.clearTimeout(drag.timerId);
         wordBankDragRef.current = null;
         wordBankPointerWordRef.current = "";
         setDraggingBankWord("");
@@ -1251,6 +1287,7 @@ export default function App({
                 <div
                     aria-label="Word suggestions"
                     className={styles.suggestionArea}
+                    onScroll={handleSuggestionScroll}
                     ref={suggestionAreaRef}
                     onWheel={(event) => {
                         if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;

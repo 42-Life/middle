@@ -377,7 +377,9 @@ nav a {
     transform: translateX(-50%);
     overflow-x: auto;
     overflow-y: hidden;
+    padding-inline: calc(50% - 56px);
     scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
     scrollbar-width: none;
     touch-action: pan-x;
     overscroll-behavior: contain;
@@ -397,6 +399,8 @@ nav a {
     line-height: 45px;
     text-align: center;
     cursor: pointer;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
     user-select: none;
     transition:
             color 120ms ease,
