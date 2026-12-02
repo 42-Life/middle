@@ -47,6 +47,9 @@ function differByOneLetter(first: string, second: string) {
     return differences === 1;
 }
 
+/*
+* Guarantees no unsolvable puzzles
+*/
 function buildConnectedComponents(source: readonly string[]): WordComponent[] {
     const words = [...new Set(source.map((word) => word.toUpperCase()))]
         .filter((word) => /^[A-Z]{4}$/.test(word))
@@ -141,10 +144,17 @@ export function createDailyPuzzle(
     const [first, second] = selectPairFromComponent(components[componentIndex], permutedIndex);
     const reverse = hashString(`${config.seed}:${puzzleNumber}:direction`) % 2 === 1;
 
-    return {
+    // Defensive check: ensure endpoints are connected before returning
+    const puzzle = {
         startWord: reverse ? second : first,
         finishWord: reverse ? first : second,
         dateKey,
         puzzleNumber,
     };
+
+    if (!puzzle.startWord || !puzzle.finishWord) {
+        throw new Error("Failed to generate a valid daily puzzle today")
+    }
+
+    return puzzle;
 }

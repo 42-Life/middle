@@ -449,6 +449,12 @@ export default function App({
                 return;
             }
 
+            // Ensure optimal solution exists before allowing puzzle to be completed
+            if (word === puzzle.finishWord && !optimalSolution) {
+                setMessage("Unable to calculate the optimal solution for this puzzle.");
+                return;
+            }
+
             const completedWords = [...submittedWords, word];
             setSubmittedWords(completedWords);
             setGuess("");
@@ -456,7 +462,7 @@ export default function App({
 
             if (word === puzzle.finishWord) {
                 const guesses = completedWords.length - 1;
-                const optimalGuesses = optimalSolution?.guesses ?? guesses;
+                const optimalGuesses = optimalSolution!.guesses // non-null assertion, since we catch the case where there does not exist a(n) (optimal) solution
                 const result: GameResult = {
                     puzzleNumber: puzzle.puzzleNumber,
                     dateKey: puzzle.dateKey,
