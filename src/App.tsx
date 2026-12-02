@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GuessDistributionChart } from "./components/GuessDistributionChart";
 import { PostGameModal } from "./components/PostGameModal";
 import { styles } from "./constants/styles";
-import type {GameResult, menuLink, ModalName} from "./constants/types";
+import type { GameResult, menuLink, ModalName } from "./constants/types";
 import type { DailyPuzzleConfig } from "./lib/dailyPuzzle";
 import {
     buildStepDistribution,
@@ -17,7 +17,7 @@ const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const MAX_WORD_BANK_WORDS = 8;
 
 // TODO: Reintroduce the dark-mode preference when a light theme is implemented.
-// TODO: Update "How to Play" or "Game Modes" modal with instructions for playing with suggestion mode and especially word bank mode
+// TODO: Update the How to Play or Game Modes modal with instructions for suggestion and Word Bank modes.
 
 function isNextWord(word: string, previousWord: string) {
     return (
@@ -338,7 +338,9 @@ export default function App({
     const [isWordBankNavigating, setIsWordBankNavigating] = useState(false);
     const [bankBoundaryExitDirection, setBankBoundaryExitDirection] = useState<-1 | 1 | null>(null);
     const [draggingBankWord, setDraggingBankWord] = useState("");
+    const [draggingSuggestionWord, setDraggingSuggestionWord] = useState("");
     const [entryShakeKey, setEntryShakeKey] = useState(0);
+    const [wordBankShakeKey, setWordBankShakeKey] = useState(0);
     const [suggestionIndex, setSuggestionIndex] = useState(0);
     const [gameResults, setGameResults] = useState(loadGameResults);
     const [postGameResult, setPostGameResult] = useState<GameResult | null>(null);
@@ -352,8 +354,26 @@ export default function App({
     const wordBankDragRef = useRef<{
         word: string;
         pointerId: number;
+        startX: number;
         startY: number;
         moved: boolean;
+        longPressed: boolean;
+        timerId: number;
+    } | null>(null);
+    const wordBankPointerWordRef = useRef("");
+    const suggestionDragRef = useRef<{
+        word: string;
+        pointerId: number;
+        startX: number;
+        startY: number;
+        moved: boolean;
+        dropIndex: number | null;
+    } | null>(null);
+    const suppressSuggestionClickRef = useRef("");
+    const entrySwipeRef = useRef<{
+        pointerId: number;
+        startX: number;
+        startY: number;
     } | null>(null);
     const winTimersRef = useRef<number[]>([]);
     const formattedDate = useMemo(
@@ -399,6 +419,8 @@ export default function App({
         setIsWordBankNavigating(false);
         setBankBoundaryExitDirection(null);
         setDraggingBankWord("");
+        setDraggingSuggestionWord("");
+        setWordBankShakeKey(0);
         setPostGameResult(savedResult ?? null);
         setPostGameOpen(false);
         setCongratsVisible(false);
@@ -410,6 +432,7 @@ export default function App({
     useEffect(
         () => () => {
             winTimersRef.current.forEach(window.clearTimeout);
+            if (wordBankDragRef.current) window.clearTimeout(wordBankDragRef.current.timerId);
         },
         [],
     );
@@ -661,16 +684,57 @@ export default function App({
         });
     }, []);
 
+    const takeWordFromBank = useCallback(
+        (word: string) => {
+            setGuess(word);
+            setWordBank((current) => current.filter((bankWord) => bankWord !== word));
+            setMessage("");
+            focusEntry();
+        },
+        [focusEntry],
+    );
+
+    const insertWordIntoBank = useCallback(
+        (word: string, requestedIndex: number) => {
+            const existingIndex = wordBank.indexOf(word);
+            if (existingIndex < 0 && wordBank.length >= MAX_WORD_BANK_WORDS) {
+                setWordBankShakeKey((key) => key + 1);
+                setMessage(`Word bank is limited to ${MAX_WORD_BANK_WORDS} words`);
+                return false;
+            }
+
+            const withoutWord = wordBank.filter((bankWord) => bankWord !== word);
+            const adjustedIndex =
+                existingIndex >= 0 && existingIndex < requestedIndex ? requestedIndex - 1 : requestedIndex;
+            const insertionIndex = Math.max(0, Math.min(adjustedIndex, withoutWord.length));
+            withoutWord.splice(insertionIndex, 0, word);
+            setWordBank(withoutWord);
+            setActiveBankWord("");
+            setIsWordBankNavigating(false);
+            setMessage("");
+            return true;
+        },
+        [wordBank],
+    );
+
     const beginBankWordDrag = useCallback(
         (event: React.PointerEvent<HTMLButtonElement>, word: string) => {
             event.currentTarget.setPointerCapture(event.pointerId);
+            wordBankPointerWordRef.current = word;
             wordBankDragRef.current = {
                 word,
                 pointerId: event.pointerId,
+                startX: event.clientX,
                 startY: event.clientY,
                 moved: false,
+                longPressed: false,
+                timerId: window.setTimeout(() => {
+                    const drag = wordBankDragRef.current;
+                    if (!drag || drag.pointerId !== event.pointerId || drag.moved) return;
+                    drag.longPressed = true;
+                    startWordBankNavigation(word);
+                }, 420),
             };
-            startWordBankNavigation(word);
         },
         [startWordBankNavigation],
     );
@@ -680,7 +744,14 @@ export default function App({
             const drag = wordBankDragRef.current;
             if (!drag || drag.pointerId !== event.pointerId) return;
 
-            if (!drag.moved && Math.abs(event.clientY - drag.startY) < 6) return;
+            if (!drag.longPressed) {
+                if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 8) {
+                    drag.moved = true;
+                    window.clearTimeout(drag.timerId);
+                }
+                return;
+            }
+
             drag.moved = true;
             setDraggingBankWord(drag.word);
 
@@ -696,26 +767,173 @@ export default function App({
         [reorderBankWord],
     );
 
-    const finishBankWordDrag = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
+    const finishBankWordDrag = useCallback(
+        (event: React.PointerEvent<HTMLButtonElement>) => {
+            const drag = wordBankDragRef.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
+
+            window.clearTimeout(drag.timerId);
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                event.currentTarget.releasePointerCapture(event.pointerId);
+            }
+            const shouldTakeWord = !drag.longPressed && !drag.moved;
+            const wasDraggedOffScreen =
+                drag.longPressed &&
+                drag.moved &&
+                (event.clientX <= 0 ||
+                    event.clientX >= window.innerWidth ||
+                    event.clientY <= 0 ||
+                    event.clientY >= window.innerHeight);
+            wordBankDragRef.current = null;
+            wordBankPointerWordRef.current = "";
+            setDraggingBankWord("");
+            if (wasDraggedOffScreen) {
+                setWordBank((current) => current.filter((word) => word !== drag.word));
+                focusEntry();
+            } else if (shouldTakeWord) {
+                takeWordFromBank(drag.word);
+            }
+        },
+        [focusEntry, takeWordFromBank],
+    );
+
+    const cancelBankWordDrag = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
         const drag = wordBankDragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
-
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-            event.currentTarget.releasePointerCapture(event.pointerId);
-        }
+        window.clearTimeout(drag.timerId);
         wordBankDragRef.current = null;
+        wordBankPointerWordRef.current = "";
         setDraggingBankWord("");
+    }, []);
+
+    const beginSuggestionDrag = useCallback(
+        (event: React.PointerEvent<HTMLButtonElement>, word: string) => {
+            if (!wordBankMode || complete) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            suggestionDragRef.current = {
+                word,
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                moved: false,
+                dropIndex: null,
+            };
+        },
+        [complete, wordBankMode],
+    );
+
+    const updateSuggestionDrag = useCallback(
+        (event: React.PointerEvent<HTMLButtonElement>) => {
+            const drag = suggestionDragRef.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
+
+            if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 8) {
+                return;
+            }
+
+            drag.moved = true;
+            setDraggingSuggestionWord(drag.word);
+
+            const list = document.querySelector<HTMLElement>("[data-word-bank-list]");
+            if (!list) return;
+            const listBounds = list.getBoundingClientRect();
+            const isOverList =
+                event.clientX >= listBounds.left - 24 &&
+                event.clientX <= listBounds.right + 24 &&
+                event.clientY >= listBounds.top &&
+                event.clientY <= listBounds.bottom;
+            if (!isOverList) {
+                drag.dropIndex = null;
+                return;
+            }
+
+            const target = document
+                .elementFromPoint(event.clientX, event.clientY)
+                ?.closest<HTMLElement>("[data-word-bank-word]");
+            const targetWord = target?.dataset.wordBankWord;
+            if (targetWord) {
+                const targetIndex = wordBank.indexOf(targetWord);
+                const bounds = target.getBoundingClientRect();
+                drag.dropIndex = targetIndex + (event.clientY > bounds.top + bounds.height / 2 ? 1 : 0);
+                return;
+            }
+
+            const firstWordBelowPointer = wordBank.findIndex((bankWord) => {
+                const bounds = wordBankButtonRefs.current.get(bankWord)?.getBoundingClientRect();
+                return bounds ? event.clientY < bounds.top + bounds.height / 2 : false;
+            });
+            drag.dropIndex = firstWordBelowPointer < 0 ? wordBank.length : firstWordBelowPointer;
+        },
+        [wordBank],
+    );
+
+    const finishSuggestionDrag = useCallback(
+        (event: React.PointerEvent<HTMLButtonElement>) => {
+            const drag = suggestionDragRef.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
+
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                event.currentTarget.releasePointerCapture(event.pointerId);
+            }
+            if (drag.moved) suppressSuggestionClickRef.current = drag.word;
+            if (drag.moved && drag.dropIndex !== null) {
+                insertWordIntoBank(drag.word, drag.dropIndex);
+            }
+            suggestionDragRef.current = null;
+            setDraggingSuggestionWord("");
+        },
+        [insertWordIntoBank],
+    );
+
+    const cancelSuggestionDrag = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
+        const drag = suggestionDragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        suggestionDragRef.current = null;
+        suppressSuggestionClickRef.current = drag.word;
+        setDraggingSuggestionWord("");
+    }, []);
+
+    const beginEntrySwipe = useCallback(
+        (event: React.PointerEvent<HTMLDivElement>) => {
+            if (!wordBankMode || complete) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            entrySwipeRef.current = {
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+            };
+        },
+        [complete, wordBankMode],
+    );
+
+    const finishEntrySwipe = useCallback(
+        (event: React.PointerEvent<HTMLDivElement>) => {
+            const swipe = entrySwipeRef.current;
+            if (!swipe || swipe.pointerId !== event.pointerId) return;
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                event.currentTarget.releasePointerCapture(event.pointerId);
+            }
+            entrySwipeRef.current = null;
+
+            const horizontalDistance = event.clientX - swipe.startX;
+            const verticalDistance = event.clientY - swipe.startY;
+            if (horizontalDistance >= 44 && horizontalDistance > Math.abs(verticalDistance)) {
+                sendEntryToWordBank();
+            }
+        },
+        [sendEntryToWordBank],
+    );
+
+    const cancelEntrySwipe = useCallback(() => {
+        entrySwipeRef.current = null;
     }, []);
 
     const acceptWordBankSelection = useCallback(() => {
         if (!isWordBankNavigating || !activeBankWord) return false;
 
-        setGuess(activeBankWord);
-        setWordBank((current) => current.filter((word) => word !== activeBankWord));
-        setMessage("");
-        focusEntry();
+        takeWordFromBank(activeBankWord);
         return true;
-    }, [activeBankWord, focusEntry, isWordBankNavigating]);
+    }, [activeBankWord, isWordBankNavigating, takeWordFromBank]);
 
     const removeActiveWordBankWord = useCallback(() => {
         if (!isWordBankNavigating || !activeBankWord) return false;
@@ -859,23 +1077,19 @@ export default function App({
         if (!complete) enterLetter(letter);
     };
 
-    // Capitalise each word in potentially multi-word string
-    function capitalise(str:string):string {
-        if (!str) return str;
-        return str
+    const capitalise = (value: string) =>
+        value
             .split(" ")
             .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(" ")
-    }
+            .join(" ");
 
-    // Menu Links
-    function MenuLink({href, label, modal}: menuLink) {
+    function MenuLink({ href, label, modal }: menuLink) {
         return (
             <a
                 href={href}
                 onClick={(event) => {
                     event.preventDefault();
-                    setActiveModal(modal)
+                    setActiveModal(modal);
                 }}
             >
                 {capitalise(label)}
@@ -890,11 +1104,9 @@ export default function App({
                     middle
                 </a>
                 <nav aria-label="Main navigation">
-                    <MenuLink href={"#how-to-play"} label={"How to Play"} modal={"how-to"}/>
-                    <MenuLink href={"#stats"} label={"Stats"} modal={"stats"}/>
-                    <MenuLink href={"#preferences"} label={"game modes"} modal={"preferences"}/>
-                    {/*<MenuLink href={"#about"} label={"about"} modal={"about"}/>*/}
-                    {/*<MenuLink href={"#privacy"} label={"privacy"} modal={"privacy"}/>*/}
+                    <MenuLink href="#how-to-play" label="How to Play" modal="how-to" />
+                    <MenuLink href="#stats" label="Stats" modal="stats" />
+                    <MenuLink href="#preferences" label="game modes" modal="preferences" />
                 </nav>
             </header>
 
@@ -934,6 +1146,9 @@ export default function App({
                             <div
                                 className={`${styles.entryFocusTarget}${entryShakeKey ? ` ${styles.shaking}` : ""}`}
                                 key={`entry-${entryShakeKey}`}
+                                onPointerCancel={cancelEntrySwipe}
+                                onPointerDown={beginEntrySwipe}
+                                onPointerUp={finishEntrySwipe}
                                 ref={entryRef}
                                 tabIndex={-1}
                             >
@@ -956,7 +1171,11 @@ export default function App({
                 </div>
 
                 {wordBankMode && (
-                    <aside className={styles.wordBank} aria-label="Word Bank">
+                    <aside
+                        className={`${styles.wordBank}${wordBankShakeKey ? ` ${styles.shaking}` : ""}`}
+                        aria-label="Word Bank"
+                        key={`word-bank-${wordBankShakeKey}`}
+                    >
                         <img
                             alt=""
                             aria-hidden="true"
@@ -971,6 +1190,7 @@ export default function App({
                         />
                         <div
                             className={styles.wordBankList}
+                            data-word-bank-list
                             onBlur={(event) => {
                                 if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
                                 if ((event.relatedTarget as HTMLElement | null)?.closest(`.${styles.keyboard}`))
@@ -985,9 +1205,10 @@ export default function App({
                                     className={`${styles.wordBankWord}${isWordBankNavigating && word === activeBankWord ? ` ${styles.activeWordBankWord}` : ""}${draggingBankWord === word ? ` ${styles.draggingWordBankWord}` : ""}`}
                                     data-word-bank-word={word}
                                     key={word}
-                                    onClick={() => startWordBankNavigation(word)}
-                                    onFocus={() => startWordBankNavigation(word)}
-                                    onPointerCancel={finishBankWordDrag}
+                                    onFocus={() => {
+                                        if (wordBankPointerWordRef.current !== word) startWordBankNavigation(word);
+                                    }}
+                                    onPointerCancel={cancelBankWordDrag}
                                     onPointerDown={(event) => beginBankWordDrag(event, word)}
                                     onPointerMove={updateBankWordDrag}
                                     onPointerUp={finishBankWordDrag}
@@ -1043,15 +1264,23 @@ export default function App({
                         return (
                             <button
                                 aria-selected={isActive}
-                                className={`${styles.suggestionOption}${isActive ? ` ${styles.activeSuggestion}` : ""}`}
+                                className={`${styles.suggestionOption}${isActive ? ` ${styles.activeSuggestion}` : ""}${draggingSuggestionWord === word ? ` ${styles.draggingSuggestion}` : ""}`}
                                 key={word}
                                 onClick={() => {
+                                    if (suppressSuggestionClickRef.current === word) {
+                                        suppressSuggestionClickRef.current = "";
+                                        return;
+                                    }
                                     if (isActive) {
                                         submitWord(word);
                                     } else {
                                         setSuggestionIndex(index);
                                     }
                                 }}
+                                onPointerCancel={cancelSuggestionDrag}
+                                onPointerDown={(event) => beginSuggestionDrag(event, word)}
+                                onPointerMove={updateSuggestionDrag}
+                                onPointerUp={finishSuggestionDrag}
                                 role="option"
                                 type="button"
                             >

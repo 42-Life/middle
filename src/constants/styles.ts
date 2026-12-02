@@ -26,6 +26,7 @@ export const styles = {
     suggestionArea: "suggestion-area",
     suggestionOption: "suggestion-option",
     activeSuggestion: "suggestion-option--active",
+    draggingSuggestion: "suggestion-option--dragging",
     shaking: "is-shaking",
     wordBank: "word-bank",
     wordBankList: "word-bank__list",
