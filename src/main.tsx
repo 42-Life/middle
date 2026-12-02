@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import puzzleConfig from './data/puzzleConfig.json'
-import wordData from './data/words-4.json'
+import wordData from './data/OBSOLETE_words-4.json'
 import {ThemeProvider} from "./constants/ThemeProvider.tsx";
 import './index.css'
 
