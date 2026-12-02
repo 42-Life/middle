@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GuessDistributionChart } from "./components/GuessDistributionChart";
 import { PostGameModal } from "./components/PostGameModal";
 import { styles } from "./constants/styles";
-import type { GameResult } from "./constants/types";
+import type {GameResult, menuLink, ModalName} from "./constants/types";
 import type { DailyPuzzleConfig } from "./lib/dailyPuzzle";
 import {
     buildStepDistribution,
@@ -16,9 +16,8 @@ import { useDailyPuzzle } from "./lib/useDailyPuzzle";
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const MAX_WORD_BANK_WORDS = 8;
 
-type ModalName = "how-to" | "stats" | "privacy" | "preferences" | "about";
-
-// Reintroduce the dark-mode preference when a light theme is implemented.
+// TODO: Reintroduce the dark-mode preference when a light theme is implemented.
+// TODO: Update "How to Play" or "Game Modes" modal with instructions for playing with suggestion mode and especially word bank mode
 
 function isNextWord(word: string, previousWord: string) {
     return (
@@ -32,7 +31,7 @@ const modalTitles: Record<ModalName, string> = {
     "how-to": "How To Play",
     stats: "Your Stats",
     privacy: "Privacy",
-    preferences: "Preferences",
+    preferences: "Game Modes",
     about: "About",
 };
 
@@ -860,6 +859,30 @@ export default function App({
         if (!complete) enterLetter(letter);
     };
 
+    // Capitalise each word in potentially multi-word string
+    function capitalise(str:string):string {
+        if (!str) return str;
+        return str
+            .split(" ")
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(" ")
+    }
+
+    // Menu Links
+    function MenuLink({href, label, modal}: menuLink) {
+        return (
+            <a
+                href={href}
+                onClick={(event) => {
+                    event.preventDefault();
+                    setActiveModal(modal)
+                }}
+            >
+                {capitalise(label)}
+            </a>
+        );
+    }
+
     return (
         <main className={styles.shell}>
             <header className={styles.header}>
@@ -867,51 +890,11 @@ export default function App({
                     middle
                 </a>
                 <nav aria-label="Main navigation">
-                    <a
-                        href="#how-to-play"
-                        onClick={(event) => {
-                            event.preventDefault();
-                            setActiveModal("how-to");
-                        }}
-                    >
-                        How to Play
-                    </a>
-                    <a
-                        href="#stats"
-                        onClick={(event) => {
-                            event.preventDefault();
-                            setActiveModal("stats");
-                        }}
-                    >
-                        Stats
-                    </a>
-                    <a
-                        href="#privacy"
-                        onClick={(event) => {
-                            event.preventDefault();
-                            setActiveModal("privacy");
-                        }}
-                    >
-                        Privacy
-                    </a>
-                    <a
-                        href="#preferences"
-                        onClick={(event) => {
-                            event.preventDefault();
-                            setActiveModal("preferences");
-                        }}
-                    >
-                        Preferences
-                    </a>
-                    <a
-                        href="#about"
-                        onClick={(event) => {
-                            event.preventDefault();
-                            setActiveModal("about");
-                        }}
-                    >
-                        About
-                    </a>
+                    <MenuLink href={"#how-to-play"} label={"How to Play"} modal={"how-to"}/>
+                    <MenuLink href={"#stats"} label={"Stats"} modal={"stats"}/>
+                    <MenuLink href={"#preferences"} label={"game modes"} modal={"preferences"}/>
+                    {/*<MenuLink href={"#about"} label={"about"} modal={"about"}/>*/}
+                    {/*<MenuLink href={"#privacy"} label={"privacy"} modal={"privacy"}/>*/}
                 </nav>
             </header>
 

@@ -106,7 +106,7 @@ nav a {
 
 .game-content {
     position: relative;
-    width: min(100% - 32px, 270px);
+    width: min(100% - 32px, 276px);
     margin: 52px auto 0;
     --board-visible-rows: 5;
 }

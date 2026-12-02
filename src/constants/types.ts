@@ -35,3 +35,12 @@ export type StoredGameStats = {
     version: 1;
     results: GameResult[];
 };
+
+export type ModalName = "how-to" | "stats" | "privacy" | "preferences" | "about";
+
+// type for menu links
+export type menuLink = {
+    href: string,
+    label: string,
+    modal: ModalName | null,
+}
