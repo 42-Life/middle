@@ -294,17 +294,22 @@ function Key({
                  onPress,
                  wide = false,
                  label,
+                 preserveFocus = false,
              }: {
     children: React.ReactNode;
     onPress: () => void;
     wide?: boolean;
     label?: string;
+    preserveFocus?: boolean;
 }) {
     return (
         <button
             className={`${styles.key}${wide ? ` ${styles.wideKey}` : ""}`}
             type="button"
             onClick={onPress}
+            onPointerDown={(event) => {
+                if (preserveFocus) event.preventDefault();
+            }}
             aria-label={label}
         >
             {children}
@@ -369,8 +374,7 @@ export default function App({
         dropIndex: number | null;
     } | null>(null);
     const suppressSuggestionClickRef = useRef("");
-    const suggestionScrollTimerRef = useRef<number | null>(null);
-    const isSuggestionScrollingRef = useRef(false);
+    const suggestionScrollSelectionRef = useRef<number | null>(null);
     const entrySwipeRef = useRef<{
         pointerId: number;
         startX: number;
@@ -418,28 +422,17 @@ export default function App({
                 : closestIndex;
         }, 0);
 
-        setSuggestionIndex(centeredIndex);
+        setSuggestionIndex((currentIndex) => {
+            if (currentIndex === centeredIndex) return currentIndex;
+            suggestionScrollSelectionRef.current = centeredIndex;
+            return centeredIndex;
+        });
         return options[centeredIndex];
     }, []);
 
     const handleSuggestionScroll = useCallback(
         (event: React.UIEvent<HTMLDivElement>) => {
-            const area = event.currentTarget;
-            isSuggestionScrollingRef.current = true;
-            updateCenteredSuggestion(area);
-
-            if (suggestionScrollTimerRef.current !== null) {
-                window.clearTimeout(suggestionScrollTimerRef.current);
-            }
-            suggestionScrollTimerRef.current = window.setTimeout(() => {
-                isSuggestionScrollingRef.current = false;
-                const centeredOption = updateCenteredSuggestion(area);
-                if (!centeredOption) return;
-
-                const targetLeft =
-                    centeredOption.offsetLeft - area.clientWidth / 2 + centeredOption.offsetWidth / 2;
-                area.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
-            }, 120);
+            updateCenteredSuggestion(event.currentTarget);
         },
         [updateCenteredSuggestion],
     );
@@ -473,9 +466,6 @@ export default function App({
     useEffect(
         () => () => {
             winTimersRef.current.forEach(window.clearTimeout);
-            if (suggestionScrollTimerRef.current !== null) {
-                window.clearTimeout(suggestionScrollTimerRef.current);
-            }
         },
         [],
     );
@@ -499,7 +489,11 @@ export default function App({
     useEffect(() => {
         const area = suggestionAreaRef.current;
         const activeOption = area?.querySelector<HTMLElement>('[aria-selected="true"]');
-        if (!area || !activeOption || isSuggestionScrollingRef.current) return;
+        if (!area || !activeOption) return;
+        if (suggestionScrollSelectionRef.current === normalizedSuggestionIndex) {
+            suggestionScrollSelectionRef.current = null;
+            return;
+        }
 
         const targetLeft =
             activeOption.offsetLeft - area.clientWidth / 2 + activeOption.offsetWidth / 2;
@@ -1364,6 +1358,7 @@ export default function App({
                     ))}
                     <Key
                         wide
+                        preserveFocus
                         onPress={() => {
                             if (!removeActiveWordBankWord()) deleteLetter();
                         }}
