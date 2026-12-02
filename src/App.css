@@ -105,9 +105,84 @@ nav a {
 }
 
 .game-content {
+    position: relative;
     width: min(100% - 32px, 270px);
     margin: 52px auto 0;
     --board-visible-rows: 5;
+}
+
+.word-bank {
+    --word-bank-divider-length: calc(100dvh - 278px);
+
+    position: absolute;
+    top: 86px;
+    left: calc(100% + 188px);
+    width: 129px;
+    height: max(0px, var(--word-bank-divider-length));
+}
+
+.word-bank__divider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+}
+
+.word-bank__divider--desktop {
+    width: max(0px, var(--word-bank-divider-length));
+    height: 1px;
+    transform: rotate(90deg);
+    transform-origin: top left;
+}
+
+.word-bank__divider--mobile {
+    display: none;
+}
+
+.word-bank__list {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 45px;
+    padding-top: 53px;
+    overflow: hidden;
+}
+
+.word-bank__word {
+    flex: 0 0 35px;
+    border-radius: 3px;
+    background: transparent;
+    color: #fff;
+    font-family: var(--font-entry);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 35px;
+    text-align: center;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition:
+            color 120ms ease,
+            font-size 120ms ease,
+            opacity 120ms ease;
+}
+
+.word-bank__word--active {
+    color: #79f489;
+    font-size: 24px;
+}
+
+.word-bank__word--dragging {
+    z-index: 1;
+    cursor: grabbing;
+    opacity: 0.62;
+}
+
+.word-bank__word:focus,
+.entry-focus-target:focus {
+    outline: none;
+    box-shadow: none;
 }
 
 .word-pair {
@@ -140,10 +215,9 @@ nav a {
 
 .board {
     display: grid;
-    /*max-height: 341px;*/
     max-height: calc(
-            var(--board-visible-rows) * var(--size-letter-box) +
-            (var(--board-visible-rows) - 1) * var(--size-board-gap)
+            var(--board-visible-rows) * var(--size-letter-box) + (var(--board-visible-rows) - 1) *
+            var(--size-board-gap)
     );
     overflow-y: auto;
     gap: var(--size-board-gap);
@@ -270,18 +344,14 @@ nav a {
 .game-message--success {
     color: var(--color-feedback);
     font-size: 16px;
-    /*  Change to 14 if matching general message  */
 }
 
 .results-link {
     color: var(--color-feedback);
-    /*:hover {*/
-    /*    color: var(--color-accent);*/
-    /*}*/
     cursor: pointer;
+    font: inherit;
     text-decoration: underline;
     text-underline-offset: 4px;
-    font: inherit; /* borrows stiling from other messages */
 }
 
 .results-link:focus-visible {
@@ -340,6 +410,26 @@ nav a {
 .suggestion-option:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: -2px;
+}
+
+.is-shaking {
+    animation: invalid-word-shake 360ms ease-in-out;
+}
+
+@keyframes invalid-word-shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    25% {
+        transform: translateX(-7px);
+    }
+    50% {
+        transform: translateX(6px);
+    }
+    75% {
+        transform: translateX(-3px);
+    }
 }
 
 .key-row {
@@ -406,7 +496,10 @@ footer {
 }
 
 .modal-layer {
-    --modal-visual-width: 433px; /* 289px × 1.5 */
+    --modal-scale: 1.5;
+    --modal-visual-width: 433px;
+    --modal-max-w: calc((100vw - 32px) / var(--modal-scale));
+    --modal-max-h: calc((100dvh - 32px) / var(--modal-scale));
 
     position: fixed;
     inset: 0;
@@ -418,16 +511,13 @@ footer {
     background: rgb(24 24 24 / 18%);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-
-    --modal-scale: 1.5;
-    --modal-width: 289px;
-    --modal-max-w: calc((100vw - 32px) / var(--modal-scale));
-    --modal-max-h: calc((100dvh - 32px) / var(--modal-scale));
 }
 
 .modal-panel {
     position: relative;
     display: flex;
+    width: min(calc(var(--modal-visual-width) / var(--modal-scale)), var(--modal-max-w));
+    max-height: var(--modal-max-h);
     flex-direction: column;
     align-items: center;
     overflow-y: auto;
@@ -438,16 +528,8 @@ footer {
             0 0 28px 2px rgb(83 177 95 / 8%);
     color: #fff;
     text-align: center;
-
     box-sizing: border-box;
-
     zoom: var(--modal-scale);
-    /*width: min(289px, var(--modal-max-w));*/
-    width: min(
-            calc(var(--modal-visual-width) / var(--modal-scale)),
-            var(--modal-max-w)
-    );
-    max-height: var(--modal-max-h);
 }
 
 .modal-panel--how-to {
@@ -459,8 +541,8 @@ footer {
 }
 
 .modal-panel--stats {
-    height: min(calc(100dvh - 32px), 555px);
-    min-height: min(calc(100dvh - 32px), 555px);
+    height: min(555px, var(--modal-max-h));
+    min-height: 0;
     overflow: hidden;
 }
 
@@ -509,46 +591,30 @@ footer {
 }
 
 .modal-panel--about {
-    height: min(82dvh, 700px);
-    min-height: 560px;
-}
-
-.modal-panel--privacy {
-    height: min(68dvh, 570px);
-    min-height: 470px;
-}
-
-.modal-panel--preferences {
-    height: min(56dvh, 430px);
-    min-height: 360px;
-}
-
-.post-game-panel {
-    /*padding: 32px 28px 32px;*/
-    /*overflow: hidden;*/
-    /*text-align: center;*/
-
-    /*--modal-scale: 1.5;*/
-    /*zoom: var(--modal-scale);*/
-
-    /*!* Keep the panel inside the viewport. Zoom multiplies lengths, so divide the limits by the scale. *!*/
-    /*!*width: min(calc((100vw - 32px) / var(--modal-scale)), 289px);*!*/
-    /*height: min(calc((100dvh - 32px) / var(--modal-scale)), 467px);*/
-    /*min-height: min(calc((100dvh - 32px) / var(--modal-scale)), 467px);*/
-    /*max-height: calc((100dvh - 32px) / var(--modal-scale));*/
-    padding: 32px 28px;
-    text-align: center;
-    height: min(467px, var(--modal-max-h));
+    height: min(700px, var(--modal-max-h));
     min-height: 0;
 }
 
-.post-game-panel > * {
-    flex-shrink: 0;
+.modal-panel--privacy {
+    height: min(570px, var(--modal-max-h));
+    min-height: 0;
+}
+
+.modal-panel--preferences {
+    height: min(430px, var(--modal-max-h));
+    min-height: 0;
+}
+
+.post-game-panel {
+    height: min(467px, var(--modal-max-h));
+    min-height: 0;
+    padding: 32px 28px;
+    overflow: hidden;
+    text-align: center;
 }
 
 .modal-panel--stats,
 .post-game-panel {
-    /*width: min(calc(100vw - 32px), 289px);*/
     font-synthesis: none;
 }
 
@@ -667,9 +733,9 @@ footer {
     display: grid;
     width: 100%;
     grid-template-columns: auto auto;
+    align-items: end;
     justify-content: space-between;
     column-gap: 16px;
-    align-items: end;
     margin-top: 22px;
 }
 
@@ -967,6 +1033,51 @@ footer {
     nav {
         gap: 11px;
     }
+
+    .game-content--with-word-bank {
+        width: 336px;
+        max-width: calc(100% - 32px);
+        margin-left: 32px;
+    }
+
+    .game-content--with-word-bank .word-pair {
+        width: 270px;
+        margin-left: calc((100vw - 270px) / 2 - 32px);
+    }
+
+    .game-content--with-word-bank .board-frame {
+        width: 207px;
+    }
+
+    .game-content--with-word-bank {
+        --size-letter-box: 47px;
+        --size-board-gap: 6px;
+    }
+
+    .word-bank {
+        top: 86px;
+        right: auto;
+        left: 223px;
+        width: calc(100% - 223px);
+        height: 345px;
+    }
+
+    .word-bank__divider--desktop {
+        display: none;
+    }
+
+    .word-bank__divider--mobile {
+        display: block;
+        width: 345px;
+        height: 1px;
+        transform: rotate(90deg);
+        transform-origin: top left;
+    }
+
+    .word-bank__list {
+        gap: 5px;
+        padding-top: 9px;
+    }
 }
 
 @media (max-width: 410px) {
@@ -980,6 +1091,10 @@ footer {
 }
 
 @media (max-height: 850px) {
+    .word-bank {
+        --word-bank-divider-length: calc(100dvh - 250px);
+    }
+
     .game-content {
         margin-top: 24px;
     }
@@ -990,6 +1105,10 @@ footer {
 }
 
 @media (max-height: 700px) {
+    .word-bank {
+        --word-bank-divider-length: calc(100dvh - 215px);
+    }
+
     .game-content {
         margin-top: 25px;
     }
@@ -1017,10 +1136,6 @@ footer {
     .modal-layer {
         align-items: center;
         padding-block: 16px;
-
-        /*--modal-scale: 1.5;*/
-        /*--modal-max-w: calc((100vw - 32px) / var(--modal-scale));*/
-        /*--modal-max-h: calc((100dvh - 32px) / var(--modal-scale));*/
     }
 
     .modal-panel--about {
@@ -1029,23 +1144,31 @@ footer {
 }
 
 @media (max-height: 900px) {
-    .modal-layer { --modal-scale: 1.25; }
+    .modal-layer {
+        --modal-scale: 1.25;
+    }
 }
 
 @media (max-height: 720px) {
-    .modal-layer { --modal-scale: 1; }
+    .modal-layer {
+        --modal-scale: 1;
+    }
 }
 
 @media (max-width: 520px) {
-    .modal-layer { --modal-scale: 1.2; }
+    .modal-layer {
+        --modal-scale: 1.2;
+    }
 }
 
 @media (max-width: 400px) {
-    /*.modal-layer { --modal-scale: 1.1; }*/
     .game-content {
         --board-visible-rows: 4;
     }
-    .scroll-fade { height: 32px; }
+
+    .scroll-fade {
+        height: 32px;
+    }
 
     .post-game-panel {
         padding: 32px 24px;
