@@ -5,6 +5,7 @@ export const styles = {
     brand: "brand",
     content: "game-content",
     contentWithWordBank: "game-content--with-word-bank",
+    contentWordBankCollapsed: "game-content--word-bank-collapsed",
     wordPair: "word-pair",
     wordLabel: "word-label",
     wordValue: "word-value",

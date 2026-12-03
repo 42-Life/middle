@@ -1078,6 +1078,11 @@ footer {
         --size-board-gap: 6px;
     }
 
+    .game-content--word-bank-collapsed .board-frame {
+        transform-origin: left top;
+        animation: restore-mobile-board 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
     .word-bank {
         --word-bank-mobile-length: min(345px, max(0px, calc(100dvh - 456px)));
 
@@ -1107,6 +1112,16 @@ footer {
 
     .suggestion-area {
         padding-inline: calc((min(calc(100vw - 46px), 336px) - 112px) / 2);
+    }
+}
+
+@keyframes restore-mobile-board {
+    from {
+        transform: translateX(calc(32px - (100vw - min(calc(100vw - 32px), 270px)) / 2)) scale(0.7667);
+    }
+
+    to {
+        transform: translateX(0) scale(1);
     }
 }
 

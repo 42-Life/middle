@@ -407,6 +407,8 @@ export default function App({
     );
     const normalizedSuggestionIndex = Math.min(suggestionIndex, Math.max(suggestions.length - 1, 0));
     const selectedSuggestion = suggestions[normalizedSuggestionIndex];
+    const showWordBankLayout = wordBankMode && !congratsVisible && !resultsLinkVisible;
+    const isCollapsingWordBankLayout = wordBankMode && complete && congratsVisible;
 
     const updateCenteredSuggestion = useCallback((area: HTMLDivElement) => {
         const options = Array.from(area.querySelectorAll<HTMLElement>('[role="option"]'));
@@ -1141,7 +1143,7 @@ export default function App({
             </header>
 
             <section
-                className={`${styles.content}${wordBankMode ? ` ${styles.contentWithWordBank}` : ""}`}
+                className={`${styles.content}${showWordBankLayout ? ` ${styles.contentWithWordBank}` : ""}${isCollapsingWordBankLayout ? ` ${styles.contentWordBankCollapsed}` : ""}`}
                 aria-label="Word ladder"
             >
                 <div className={styles.wordPair}>
@@ -1200,7 +1202,7 @@ export default function App({
                     />
                 </div>
 
-                {wordBankMode && (
+                {showWordBankLayout && (
                     <aside
                         className={`${styles.wordBank}${wordBankShakeKey ? ` ${styles.shaking}` : ""}`}
                         aria-label="Word Bank"
