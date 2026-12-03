@@ -379,14 +379,16 @@ nav a {
     left: 50%;
     display: flex;
     width: min(calc(100% - 46px), 336px);
+    max-width: 336px;
     height: 45px;
+    box-sizing: border-box;
     align-items: center;
     justify-content: flex-start;
     gap: 0;
     transform: translateX(-50%);
     overflow-x: auto;
     overflow-y: hidden;
-    padding-inline: calc(50% - 56px);
+    padding-inline: 0;
     scroll-behavior: smooth;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
@@ -1101,6 +1103,10 @@ footer {
     .word-bank__list {
         gap: 5px;
         padding: 9px 0;
+    }
+
+    .suggestion-area {
+        padding-inline: calc((min(calc(100vw - 46px), 336px) - 112px) / 2);
     }
 }
 
