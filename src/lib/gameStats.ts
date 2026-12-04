@@ -4,14 +4,14 @@ import type {
     StepDistributionRow,
     StoredGameStats,
 } from "../constants/types";
+import { shouldBypassGamePersistence } from "./developerSettings";
 
-const STORAGE_KEY = "middle.game-stats.v2"; // updated from "middle.game-stats.v1"
+const STORAGE_KEY = "middle.game-stats.v1";
 
 export function loadGameResults(): GameResult[] {
-    if (typeof window === "undefined") return [];
+    if (typeof window === "undefined" || shouldBypassGamePersistence()) return [];
 
     try {
-        window.localStorage.removeItem("middle.game-stats.v1"); // legacy key
         const stored = JSON.parse(
             window.localStorage.getItem(STORAGE_KEY) ?? "null",
         ) as StoredGameStats | null;
@@ -30,6 +30,7 @@ export function recordGameResult(result: GameResult): GameResult[] {
     );
 
     try {
+        if (shouldBypassGamePersistence()) return results;
         const stored: StoredGameStats = { version: 1, results };
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
     } catch {

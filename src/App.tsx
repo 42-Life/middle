@@ -10,6 +10,10 @@ import {
     recordGameResult,
     summarizeGameResults,
 } from "./lib/gameStats";
+// Persistence
+import { clearGameProgress, loadGameProgress, saveGameProgress } from "./lib/gameProgress";
+import { loadGamePreferences, saveGamePreferences } from "./lib/gamePreferences";
+
 import { findOptimalSolution } from "./lib/optimalSolution";
 import { useDailyPuzzle } from "./lib/useDailyPuzzle";
 
@@ -336,8 +340,18 @@ export default function App({
     const [hasHiddenAbove, setHasHiddenAbove] = useState(false);
     const [hasHiddenBelow, setHasHiddenBelow] = useState(false);
     const [activeModal, setActiveModal] = useState<ModalName | null>(null);
-    const [suggestionMode, setSuggestionMode] = useState(true);
-    const [wordBankMode, setWordBankMode] = useState(false);
+
+    // const [suggestionMode, setSuggestionMode] = useState(true);
+    // const [wordBankMode, setWordBankMode] = useState(false);
+
+    const [suggestionMode, setSuggestionMode] = useState(
+        () => loadGamePreferences().suggestionMode
+    );
+
+    const [wordBankMode, setWordBankMode] = useState(
+        () => loadGamePreferences().wordBankMode
+    );
+
     const [wordBank, setWordBank] = useState<string[]>([]);
     const [activeBankWord, setActiveBankWord] = useState("");
     const [isWordBankNavigating, setIsWordBankNavigating] = useState(false);
@@ -352,6 +366,7 @@ export default function App({
     const [postGameOpen, setPostGameOpen] = useState(false);
     const [congratsVisible, setCongratsVisible] = useState(false);
     const [resultsLinkVisible, setResultsLinkVisible] = useState(false);
+    const [hydratedDateKey, setHydratedDateKey] = useState("");
     const boardRef = useRef<HTMLDivElement>(null);
     const entryRef = useRef<HTMLDivElement>(null);
     const suggestionAreaRef = useRef<HTMLDivElement>(null);
@@ -443,14 +458,17 @@ export default function App({
         const savedResult = loadGameResults().find(
             (result) => result.dateKey === puzzle.dateKey && result.puzzleNumber === puzzle.puzzleNumber,
         );
-        setSubmittedWords(savedResult?.words ?? [puzzle.startWord]);
-        setGuess("");
+        const savedProgress = savedResult
+            ? null
+            : loadGameProgress(puzzle.dateKey, puzzle.startWord);
+        setSubmittedWords(savedResult?.words ?? savedProgress?.submittedWords ?? [puzzle.startWord]);
+        setGuess(savedProgress?.guess ?? "");
         setMessage("");
         setComplete(Boolean(savedResult));
         setHasHiddenAbove(false);
         setHasHiddenBelow(false);
         setSuggestionIndex(0);
-        setWordBank([]);
+        setWordBank(savedProgress?.wordBank ?? []);
         setActiveBankWord("");
         setIsWordBankNavigating(false);
         setBankBoundaryExitDirection(null);
@@ -463,7 +481,27 @@ export default function App({
         setResultsLinkVisible(Boolean(savedResult));
         winTimersRef.current.forEach(window.clearTimeout);
         winTimersRef.current = [];
+        if (savedResult) clearGameProgress(puzzle.dateKey);
+        setHydratedDateKey(puzzle.dateKey);
     }, [puzzle.dateKey, puzzle.puzzleNumber, puzzle.startWord]);
+
+    useEffect(() => {
+        if (hydratedDateKey !== puzzle.dateKey) return;
+
+        if (complete) {
+            clearGameProgress(puzzle.dateKey);
+            return;
+        }
+
+        saveGameProgress(puzzle.dateKey, submittedWords, guess, wordBank);
+    }, [complete, guess, hydratedDateKey, puzzle.dateKey, submittedWords, wordBank]);
+
+    useEffect(() => {
+        saveGamePreferences({
+            suggestionMode,
+            wordBankMode,
+        });
+    }, [suggestionMode, wordBankMode]);
 
     useEffect(
         () => () => {

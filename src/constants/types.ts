@@ -16,6 +16,14 @@ export type GameResult = {
     suggestionMode: boolean;
 };
 
+export type ModalName = "how-to" | "stats" | "privacy" | "preferences" | "about";
+
+export type menuLink = {
+    href: string;
+    label: string;
+    modal: ModalName;
+};
+
 export type StepDistributionRow = {
     key: string;
     label: string;
@@ -36,11 +44,10 @@ export type StoredGameStats = {
     results: GameResult[];
 };
 
-export type ModalName = "how-to" | "stats" | "privacy" | "preferences" | "about";
-
-// type for menu links
-export type menuLink = {
-    href: string,
-    label: string,
-    modal: ModalName | null,
-}
+export type StoredGameProgress = {
+    version: 1;
+    dateKey: string;
+    submittedWords: string[];
+    guess: string;
+    wordBank: string[];
+};
