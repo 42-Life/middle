@@ -130,5 +130,5 @@ export function DisplayOptimalSolution(
 // console.log(DisplayOptimalSolution("BUOY", "DRIP"))
 // // Expect 8 steps, BUOY -> BUSY -> BUST -> BAST -> BAIT -> GAIT -> GRIT -> GRIP -> DRIP
 //
-// console.log(DisplayOptimalSolution("TEST", "EXAM"))
+// console.log(DisplayOptimalSolution("MOTH", "KENT"))
 // // Expect No Solution
