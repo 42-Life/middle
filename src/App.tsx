@@ -1032,6 +1032,18 @@ export default function App({
     }, [complete, submittedWords, updateScrollIndicators]);
 
     useEffect(() => {
+        const board = boardRef.current;
+        if (!board) return;
+
+        const observer = new ResizeObserver(() => {
+            board.scrollTo({ top: board.scrollHeight, behavior: "instant" }); // keep newest row visible
+            updateScrollIndicators();
+        });
+        observer.observe(board);
+        return () => observer.disconnect();
+    }, [updateScrollIndicators]);
+
+    useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (activeModal) {
                 if (event.key === "Escape") setActiveModal(null);
