@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GuessDistributionChart } from "./components/GuessDistributionChart";
 import { PostGameModal } from "./components/PostGameModal";
+import { HowToPlayModal } from "./components/HowToPlayModal";
 import { styles } from "./constants/styles";
 import type { GameResult, menuLink, ModalName } from "./constants/types";
 import type { DailyPuzzleConfig } from "./lib/dailyPuzzle";
@@ -104,7 +105,7 @@ function GameModal({
                     <h2 className={styles.modalTitle} id="game-modal-title">
                         {modalTitles[name]}
                     </h2>
-                    <p className={styles.modalBrand}>middle</p>
+                    {/*<p className={styles.modalBrand}>middle</p>*/}
                 </header>
 
                 {name === "how-to" && (
@@ -1031,6 +1032,18 @@ export default function App({
     }, [complete, submittedWords, updateScrollIndicators]);
 
     useEffect(() => {
+        const board = boardRef.current;
+        if (!board) return;
+
+        const observer = new ResizeObserver(() => {
+            board.scrollTo({ top: board.scrollHeight, behavior: "instant" }); // keep newest row visible
+            updateScrollIndicators();
+        });
+        observer.observe(board);
+        return () => observer.disconnect();
+    }, [updateScrollIndicators]);
+
+    useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (activeModal) {
                 if (event.key === "Escape") setActiveModal(null);
@@ -1413,7 +1426,22 @@ export default function App({
                 {formattedDate} | #{String(puzzle.puzzleNumber).padStart(3, "0")}
             </footer>
 
-            {activeModal && (
+            {/*{activeModal && (*/}
+            {/*    <GameModal*/}
+            {/*        distribution={stepDistribution}*/}
+            {/*        name={activeModal}*/}
+            {/*        onClose={() => setActiveModal(null)}*/}
+            {/*        onSuggestionModeChange={() => setSuggestionMode((enabled) => !enabled)}*/}
+            {/*        onWordBankModeChange={() => setWordBankMode((enabled) => !enabled)}*/}
+            {/*        summary={statsSummary}*/}
+            {/*        suggestionMode={suggestionMode}*/}
+            {/*        wordBankMode={wordBankMode}*/}
+            {/*        todayResult={postGameResult}*/}
+            {/*    />*/}
+            {/*)}*/}
+
+            {activeModal === "how-to" && <HowToPlayModal onClose={() => setActiveModal(null)} />}
+            {activeModal && activeModal !== "how-to" && (
                 <GameModal
                     distribution={stepDistribution}
                     name={activeModal}
@@ -1426,6 +1454,7 @@ export default function App({
                     todayResult={postGameResult}
                 />
             )}
+
             {postGameResult && postGameOpen && (
                 <PostGameModal
                     darkMode

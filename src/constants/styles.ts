@@ -79,4 +79,5 @@ export const styles = {
     nextPuzzle: "next-puzzle",
     statsScreen: "stats-screen",
     statsAllTime: "stats-all-time",
+    statusSlot: "status-slot",
 } as const;

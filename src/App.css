@@ -109,6 +109,9 @@ nav a {
     width: min(100% - 32px, 270px);
     margin: 52px auto 0;
     --board-visible-rows: 5;
+
+    --board-top: 185px;
+    --board-reserve: 290px;
 }
 
 .word-bank {
@@ -228,9 +231,16 @@ nav a {
 
 .board {
     display: grid;
-    max-height: calc(
-            var(--board-visible-rows) * var(--size-letter-box) + (var(--board-visible-rows) - 1) *
-            var(--size-board-gap)
+    /*max-height: calc(*/
+    /*        var(--board-visible-rows) * var(--size-letter-box) + (var(--board-visible-rows) - 1) **/
+    /*        var(--size-board-gap)*/
+    /*);*/
+    max-height: min(
+            calc(
+                    var(--board-visible-rows) * var(--size-letter-box) +
+                    (var(--board-visible-rows) - 1) * var(--size-board-gap)
+            ),
+            max(0px, calc(100dvh - var(--board-top) - var(--board-reserve)))
     );
     overflow-y: auto;
     gap: var(--size-board-gap);
@@ -1142,6 +1152,7 @@ footer {
 
     .game-content {
         margin-top: 24px;
+        --board-top: 142px;
     }
 
     .board-frame {
@@ -1152,6 +1163,8 @@ footer {
 @media (max-height: 700px) {
     .word-bank {
         --word-bank-divider-length: calc(100dvh - 215px);
+        --board-top: 142px;
+        --board-reserve: 254px;
     }
 
     .game-content {

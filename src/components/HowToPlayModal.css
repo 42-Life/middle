@@ -1,0 +1,323 @@
+/* How to Play Modal styling */
+
+/* Compound selectors (.modal-panel.modal-panel--how-to) beat the existing
+   .modal-panel--how-to rules in App.css no matter which file loads first. */
+.modal-panel.modal-panel--how-to {
+    --howto-tile-fill: #858383;
+    --howto-tile-empty: #858383;
+    --howto-tile-border: #3E3E3E;
+    --howto-match: #53b15f;
+    --howto-match-border: #79f489;
+    --howto-divider: #858383;
+    --howto-switch-bg: #3E3E3E;
+
+    /* Dimensions */
+    --howto-panel-width: 320px;
+    --howto-panel-height: 700px;
+
+    width: min(var(--howto-panel-width), var(--modal-max-w));
+    height: min(var(--howto-panel-height), var(--modal-max-h));
+    min-height: 0;
+    overflow: hidden; /* only the middle section scrolls; the selector stays put */
+}
+
+.modal-panel--how-to .modal-header {
+    flex: none;
+    padding-top: 38px;
+    padding-bottom: 12px;
+}
+
+/* Alata, regular weight, like the Stats title. */
+.modal-panel--how-to .modal-title {
+    font-family: var(--font-entry);
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+/* ---------- Middle section (changes with the selected tab) ---------- */
+
+.howto-body {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 20px 20px;
+    overflow-y: auto; /* scrolls on short screens instead of pushing the selector off */
+    scrollbar-width: none;
+}
+
+.howto-body::-webkit-scrollbar {
+    display: none;
+}
+
+.howto-panel {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    animation: howto-fade 180ms ease-out;
+}
+
+.howto-panel:focus-visible {
+    border-radius: 5px;
+    outline: 2px solid var(--color-focus, #8ad794);
+    outline-offset: 2px;
+}
+
+/* Each tab draws its example at a different size, as in the designs. */
+.howto-panel--standard {
+    --howto-tile: 46px;
+    --howto-gap: 7px;
+    --howto-illustration-height: 220px;
+}
+
+.howto-panel--suggestion {
+    --howto-tile: 40px;
+    --howto-gap: 6px;
+    --howto-illustration-height: 220px;
+}
+
+.howto-panel--wordbank {
+    --howto-tile: 36px;
+    --howto-gap: 5px;
+    --howto-illustration-height: 220px;
+}
+
+@keyframes howto-fade {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ---------- Example board ---------- */
+
+.howto-illustration {
+    display: flex;
+    width: 100%;
+    height: var(--howto-illustration-height);
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    margin-top: 18px;
+}
+
+/* Suggestion tab: the board with the three suggested words underneath. */
+.howto-illustration--stacked {
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* Word Bank tab: the board on the left, the bank on the right. */
+.howto-illustration--bank {
+    gap: 23px;
+    align-items: flex-end;
+    padding-bottom: 12px;
+    box-sizing: border-box;
+    /* the bank is exactly as tall as the 4-row board, so they line up */
+    --howto-grid-height: calc(4 * var(--howto-tile) + 3 * var(--howto-gap));
+}
+
+
+.howto-grid {
+    display: grid;
+    grid-template-columns: repeat(4, var(--howto-tile));
+    gap: var(--howto-gap);
+}
+
+.howto-tile {
+    display: flex;
+    width: var(--howto-tile);
+    height: var(--howto-tile);
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--howto-tile-border);
+    border-radius: 5px;
+    background: var(--howto-tile-fill);
+    color: #fff;
+    font-family: var(--font-entry);
+    font-size: calc(var(--howto-tile) * 0.52); /* letters scale with the box */
+    font-weight: 400;
+    line-height: 1;
+}
+
+.howto-tile--empty {
+    background: var(--howto-tile-empty);
+}
+
+.howto-tile--match {
+    border-color: var(--howto-match-border);
+    background: var(--howto-match);
+}
+
+/* ---------- Suggestion row ---------- */
+
+.howto-suggestions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.howto-suggestion {
+    width: 67px;
+    color: #d0cdcd;
+    font-family: var(--font-entry);
+    font-size: 15px;
+    line-height: 24px;
+    text-align: center;
+}
+
+.howto-suggestion--active {
+    color: #fff;
+    font-size: 18px;
+}
+
+/* ---------- Word Bank list ---------- */
+
+.howto-bank {
+    display: flex;
+    height: var(--howto-grid-height);
+    align-items: stretch;
+}
+
+.howto-bank__divider {
+    width: 1px;
+    flex: none;
+    background: var(--howto-divider);
+}
+
+.howto-bank__list {
+    display: flex;
+    width: 86px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.howto-bank__word {
+    color: #fff;
+    font-family: var(--font-entry);
+    font-size: 14px;
+    line-height: 27px;
+}
+
+.howto-bank__word--active {
+    color: #79f489;
+    font-size: 17px;
+}
+
+/* ---------- Text ---------- */
+
+.howto-copy {
+    width: 100%;
+    max-width: 232px; /* the width of the text frame in Figma: keeps the line breaks the same */
+    margin: 32px auto 0;
+    font-family: var(--font-supporting);
+    font-size: 13px;
+    font-variation-settings: "wdth" 100;
+    font-weight: 300;
+    line-height: 16px;
+    text-align: center;
+}
+
+.howto-copy__title {
+    margin: 0 0 22px;
+    font-family: var(--font-label);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 16px;
+}
+
+.howto-copy__text {
+    margin: 0;
+}
+
+.howto-copy__text + .howto-copy__text {
+    margin-top: 16px; /* one blank line between paragraphs */
+}
+
+/* The Word Bank tab has two sets of instructions: gestures for touch screens,
+   keys for devices with a mouse. Show only the one that fits. */
+.howto-copy--keys {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .howto-copy--touch {
+        display: none;
+    }
+
+    .howto-copy--keys {
+        display: block;
+    }
+}
+
+/* ---------- Sliding selector ---------- */
+
+.howto-switch {
+    position: relative;
+    display: grid;
+    width: calc(100% - 20px); /* nearly the full panel width: 10px margin each side */
+    height: 36px;
+    flex: none;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 12px 0 18px;
+    padding: 3px;
+    box-sizing: border-box;
+    border-radius: 100px;
+    background: var(--howto-switch-bg);
+}
+
+/* The green pill: as wide as one of the three buttons. It slides by its own
+   width times the selected tab's number (0, 1 or 2). */
+.howto-switch__thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / 3);
+    border-radius: 100px;
+    background: var(--howto-match);
+    transform: translateX(calc(var(--howto-tab-index, 0) * 100%));
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.howto-switch__tab {
+    position: relative; /* sits on top of the green pill */
+    z-index: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 100px;
+    appearance: none;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    font-family: var(--font-entry);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.howto-switch__tab:focus-visible {
+    outline: 2px solid var(--color-focus, #8ad794);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .howto-panel {
+        animation: none;
+    }
+
+    .howto-switch__thumb {
+        transition: none;
+    }
+}
