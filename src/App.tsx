@@ -105,7 +105,7 @@ function GameModal({
                     <h2 className={styles.modalTitle} id="game-modal-title">
                         {modalTitles[name]}
                     </h2>
-                    <p className={styles.modalBrand}>middle</p>
+                    {/*<p className={styles.modalBrand}>middle</p>*/}
                 </header>
 
                 {name === "how-to" && (

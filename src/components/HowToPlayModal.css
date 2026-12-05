@@ -1,29 +1,17 @@
-/* ==========================================================================
- * How To Play modal
- *
- * Measurements come from your Figma frames (a 289 x 667 panel), except that the
- * panel is now 320 x 700 (see --howto-panel-width / --howto-panel-height). Your
- * existing .modal-panel scales the whole panel up (CSS `zoom`) on bigger
- * screens, so everything here is written at the unscaled design size.
- *
- * Colours marked "estimated" were read by eye from the screenshots: adjust the
- * variables just below if they're slightly off.
- * ========================================================================== */
+/* How to Play Modal styling */
 
 /* Compound selectors (.modal-panel.modal-panel--how-to) beat the existing
    .modal-panel--how-to rules in App.css no matter which file loads first. */
 .modal-panel.modal-panel--how-to {
-    --howto-tile-fill: #7d7b7b; /* estimated */
-    --howto-tile-empty: #6f6d6d; /* estimated */
-    --howto-tile-border: #4a4848; /* estimated */
+    --howto-tile-fill: #858383;
+    --howto-tile-empty: #858383;
+    --howto-tile-border: #3E3E3E;
     --howto-match: #53b15f;
     --howto-match-border: #79f489;
-    --howto-divider: #8d8b8b; /* estimated */
-    --howto-switch-bg: #3b3a3a; /* estimated */
+    --howto-divider: #858383;
+    --howto-switch-bg: #3E3E3E;
 
-    /* Figma's frame is 289 x 667. A bit wider gives the selector room to
-       breathe; a bit taller keeps the text clear of the selector (the
-       keyboard version of the Word Bank text is the longest). */
+    /* Dimensions */
     --howto-panel-width: 320px;
     --howto-panel-height: 700px;
 
@@ -36,6 +24,7 @@
 .modal-panel--how-to .modal-header {
     flex: none;
     padding-top: 38px;
+    padding-bottom: 12px;
 }
 
 /* Alata, regular weight, like the Stats title. */
@@ -94,7 +83,7 @@
 .howto-panel--wordbank {
     --howto-tile: 36px;
     --howto-gap: 5px;
-    --howto-illustration-height: 212px;
+    --howto-illustration-height: 220px;
 }
 
 @keyframes howto-fade {
@@ -136,6 +125,7 @@
     /* the bank is exactly as tall as the 4-row board, so they line up */
     --howto-grid-height: calc(4 * var(--howto-tile) + 3 * var(--howto-gap));
 }
+
 
 .howto-grid {
     display: grid;
