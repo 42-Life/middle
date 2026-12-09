@@ -36,6 +36,7 @@ export function findOptimalSolution(
         return null;
     }
 
+    // patterns dictionary maps word patterns with neighbours. Eg: *OLD -> COLD, GOLD, etc
     const patterns = new Map<string, string[]>();
 
     for (const word of words) {
@@ -45,11 +46,14 @@ export function findOptimalSolution(
         }
     }
 
+    // BFS. Breadth-first ensures first solution is optimal (shortest path)
+    // pending = search queue
     const pending = [start];
+    // previous = tracks current path so far. Allows solution reconstruction upon BFS completion
     const previous = new Map<string, string | null>([[start, null]]);
 
     while (pending.length > 0) {
-        const current = pending.shift();
+        const current = pending.shift(); // pop from array
         if (!current) break;
 
         if (current === finish) {
@@ -76,6 +80,7 @@ export function findOptimalSolution(
     return null;
 }
 
+// DISPLAY FUNCTION
 type optimalSolutionError = string;
 type optimalSolutionDisplay = [numberMessage: string, path: string] | optimalSolutionError
 
@@ -130,5 +135,10 @@ export function DisplayOptimalSolution(
 // console.log(DisplayOptimalSolution("BUOY", "DRIP"))
 // // Expect 8 steps, BUOY -> BUSY -> BUST -> BAST -> BAIT -> GAIT -> GRIT -> GRIP -> DRIP
 //
-console.log(DisplayOptimalSolution("TERM", "LUST"))
+console.log(DisplayOptimalSolution("NEON", "TIPS"));
+
+console.log(patternFor("NEON", 0));
+console.log(patternFor("NEON", 3));
+
+console.log([100,2,3,4].shift());
 // // Expect No Solution

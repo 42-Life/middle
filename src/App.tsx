@@ -3,7 +3,7 @@ import { GuessDistributionChart } from "./components/GuessDistributionChart";
 import { PostGameModal } from "./components/PostGameModal";
 import { HowToPlayModal } from "./components/HowToPlayModal";
 import { styles } from "./constants/styles";
-import type { GameResult, menuLink, ModalName } from "./constants/types";
+import type {GameResult, menuLink, ModalName} from "./constants/types";
 import type { DailyPuzzleConfig } from "./lib/dailyPuzzle";
 import {
     buildStepDistribution,
@@ -341,9 +341,8 @@ export default function App({
     const [hasHiddenAbove, setHasHiddenAbove] = useState(false);
     const [hasHiddenBelow, setHasHiddenBelow] = useState(false);
     const [activeModal, setActiveModal] = useState<ModalName | null>(null);
-
-    // const [suggestionMode, setSuggestionMode] = useState(true);
-    // const [wordBankMode, setWordBankMode] = useState(false);
+    // Onboarding display
+    const [onboardingDismissed, setOnboardingDismissed] = useState(false);
 
     const [suggestionMode, setSuggestionMode] = useState(
         () => loadGamePreferences().suggestionMode
@@ -352,6 +351,15 @@ export default function App({
     const [wordBankMode, setWordBankMode] = useState(
         () => loadGamePreferences().wordBankMode
     );
+
+    function setModeThenClose(gameMode:string) {
+        if (gameMode == "w") {
+            setWordBankMode(true);
+        } else if (gameMode == "s") {
+            setSuggestionMode(true);
+        }
+        setOnboardingDismissed(true);
+    }
 
     const [wordBank, setWordBank] = useState<string[]>([]);
     const [activeBankWord, setActiveBankWord] = useState("");
@@ -1180,6 +1188,30 @@ export default function App({
         );
     }
 
+    // Since submitted words considers start word as one
+    const currentSteps = submittedWords.length - 1;
+
+    // states to track for game progresss: Actual submitted words, started typing a guess, entered words to word list
+    const hasStartedPlaying = currentSteps > 0 || guess.length > 0 || wordBank.length > 0;
+
+    const isNewUser = useMemo(
+        // new user if user has both
+        // (a) never completed a game
+        // (b) not started their first game
+        /*  Ensures users who start their first game and don't complete it on that day get a re-introduction on a new day,
+            but also a user who has started their first game and refreshes the screen won't get the modal agan
+        */
+        () =>
+            stepDistribution.every((row) => row.attempts === 0) && !hasStartedPlaying,
+        [stepDistribution, submittedWords],
+    );
+
+    const showOnboarding =
+        isNewUser
+        && !onboardingDismissed
+        && activeModal === null
+        && hydratedDateKey === puzzle.dateKey; // ensures modal doesn't flash up on refresh, uses hydration logic.
+
     return (
         <main className={styles.shell}>
             <header className={styles.header}>
@@ -1426,21 +1458,27 @@ export default function App({
                 {formattedDate} | #{String(puzzle.puzzleNumber).padStart(3, "0")}
             </footer>
 
-            {/*{activeModal && (*/}
-            {/*    <GameModal*/}
-            {/*        distribution={stepDistribution}*/}
-            {/*        name={activeModal}*/}
-            {/*        onClose={() => setActiveModal(null)}*/}
-            {/*        onSuggestionModeChange={() => setSuggestionMode((enabled) => !enabled)}*/}
-            {/*        onWordBankModeChange={() => setWordBankMode((enabled) => !enabled)}*/}
-            {/*        summary={statsSummary}*/}
-            {/*        suggestionMode={suggestionMode}*/}
-            {/*        wordBankMode={wordBankMode}*/}
-            {/*        todayResult={postGameResult}*/}
-            {/*    />*/}
-            {/*)}*/}
+            {
+                // Conditional display of How To Modal based on whether the user has completed a full game yet or not
+                // Displays nothing for existing user. Displays onboarding for new user
+                showOnboarding && <HowToPlayModal
+                    onClose={() => setOnboardingDismissed(true)}
+                    isOnboarding={true}
+                    suggestionMode={suggestionMode}
+                    wordBankMode={wordBankMode}
+                    onEnableSuggestionMode={() => setModeThenClose("s")}
+                    onEnableWordBankMode={() => setModeThenClose("w")}
+                />
+            }
 
-            {activeModal === "how-to" && <HowToPlayModal onClose={() => setActiveModal(null)} />}
+            {activeModal === "how-to" && <HowToPlayModal
+                onClose={() => setActiveModal(null)}
+                isOnboarding={false}
+                suggestionMode={suggestionMode}
+                wordBankMode={wordBankMode}
+                onEnableSuggestionMode={() => setSuggestionMode(true)}
+                onEnableWordBankMode={() => setWordBankMode(true)}
+            />}
             {activeModal && activeModal !== "how-to" && (
                 <GameModal
                     distribution={stepDistribution}

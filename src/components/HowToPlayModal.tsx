@@ -223,10 +223,41 @@ function WordBankPanel() {
 
 // ---------- The modal ----------
 
-export function HowToPlayModal({ onClose }: { onClose: () => void }) {
+type HowToPlayModalProps = {
+    onClose: () => void;
+    isOnboarding: boolean;
+    suggestionMode: boolean; wordBankMode: boolean;
+    onEnableSuggestionMode: () => void; onEnableWordBankMode: () => void;
+}
+
+export function HowToPlayModal({onClose, isOnboarding,
+                                    // TODO: Uncomment when fixing CTA buttons in HTP modal
+                                   // suggestionMode, wordBankMode, onEnableWordBankMode, onEnableSuggestionMode
+} : HowToPlayModalProps ) {
     const [tab, setTab] = useState<TabId>("standard");
     const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const activeIndex = TABS.findIndex((candidate) => candidate.id === tab);
+
+    // Call to action under each tab. If mode already turned on, that state is shown.
+    // TODO: Uncomment when start playing button is logically fixed and styled
+    // const actions:Record<TabId, {label: string; onClick: () => void; disabled: boolean}> = {
+    //     standard: {
+    //         label: "Play Middle",
+    //         onClick: onClose,
+    //         disabled: false
+    //     },
+    //     suggestion: {
+    //         label: suggestionMode ? "Play with Suggestions" : "Turn on Suggestions",
+    //         onClick: suggestionMode ? onClose : onEnableSuggestionMode,
+    //         disabled: suggestionMode,
+    //     },
+    //     wordbank: {
+    //         label: suggestionMode ? "Play with Word Bank" : "Turn on Word Bank",
+    //         onClick: wordBankMode ? onClose : onEnableWordBankMode,
+    //         disabled: wordBankMode,
+    //     },
+    // };
+    // const action = actions[tab];
 
     // Keyboard support for the selector: arrow keys move between tabs,
     // Home/End jump to the first/last.
@@ -261,7 +292,7 @@ export function HowToPlayModal({ onClose }: { onClose: () => void }) {
             >
                 <header className={styles.modalHeader}>
                     <h2 className={styles.modalTitle} id="how-to-title">
-                        How To Play
+                        { isOnboarding ? "Welcome to Middle" : "How to Play"}
                     </h2>
                 </header>
 
@@ -278,6 +309,19 @@ export function HowToPlayModal({ onClose }: { onClose: () => void }) {
                     >
                         {panels[tab]}
                     </div>
+
+                    {/* TODO: Implement CTA. Need to fix close onboarding logic & button label change. Also needs improved styling*/}
+                    {/*/!* CTA *!/*/}
+                    {/*<div className="howto-action">*/}
+                    {/*    <button*/}
+                    {/*        className={styles.modalButton}*/}
+                    {/*        disabled={action.disabled}*/}
+                    {/*        onClick={action.onClick}*/}
+                    {/*        type="button"*/}
+                    {/*    >*/}
+                    {/*        {action.label}*/}
+                    {/*    </button>*/}
+                    {/*</div>*/}
                 </div>
 
                 {/* The sliding selector. --howto-tab-index (0, 1 or 2) tells the
