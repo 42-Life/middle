@@ -126,10 +126,13 @@ function StandardPanel() {
             <Copy
                 title="The Basics"
                 paragraphs={[
-                    "Get from the Start Word to the Finish Word in as few steps as possible, changing only one letter at a time.",
-                    "New Start and Finish words are chosen randomly every day. Some days will be more difficult than others.",
-                    "A letter in its correct place turns green. Get all four green to win. Good Luck!",
-                    "Suggestion and Word Bank modes add helpers to the game. Check them out!",
+                    // "Get from the Start Word to the Finish Word in as few steps as possible, changing only one letter at a time.",
+                    // "New Start and Finish words are chosen randomly every day. Some days will be more difficult than others.",
+                    // "A letter in its correct place turns green. Get all four green to win. Good Luck!",
+                    // "Suggestion and Word Bank modes add helpers to the game. Check them out!",
+                    "Change one letter at a time to get from the Start Word to the Finish Word.",
+                    "Try to use as few steps as possible. Good luck!",
+                    "Want extra help? Try the Suggestion and Word Bank modes.",
                 ]}
             />
         </>
@@ -156,11 +159,29 @@ function SuggestionPanel() {
                 </div>
             </div>
             <Copy
+                className={"howto-copy--touch"}
                 title="Suggestion Mode"
                 paragraphs={[
-                    "Scroll left and right to see the next possible word options, sorted alphabetically.",
-                    "Options update based on what you type into the Word Boxes.",
-                    "Suggestion Mode and Word Bank Mode can be used together.",
+                    // "Scroll left and right to see the next possible word options, sorted alphabetically.",
+                    // "Options update based on what you type into the Word Boxes.",
+                    // "Suggestion Mode and Word Bank Mode can be used together.",
+                    "See every word you could play next.",
+                    "Swipe to browse. Tap a word to enter it.",
+                    "Typing narrows the suggestions list.",
+                    "Suggestion and Word Bank modes can be used together!",
+                ]}
+            />
+            <Copy
+                className={"howto-copy--keys"}
+                title="Suggestion Mode"
+                paragraphs={[
+                    // "Scroll left and right to see the next possible word options, sorted alphabetically.",
+                    // "Options update based on what you type into the Word Boxes.",
+                    // "Suggestion Mode and Word Bank Mode can be used together.",
+                    "See every word you could play next.",
+                    "Browse with ← →. Enter once to select the word. Enter again to submit it.",
+                    "Typing narrows the suggestions list.",
+                    "Suggestion and Word Bank modes can be used together!",
                 ]}
             />
         </>
@@ -169,7 +190,8 @@ function SuggestionPanel() {
 
 function WordBankPanel() {
     const intro =
-        "Add up to 8 words to your Word Bank to use later, or plan your steps. Only valid words can be added.";
+        // "Add up to 8 words to your Word Bank to use later, or plan your steps. Only valid words can be added.";
+        "Save up to 8 words to plan your steps!"
 
     return (
         <>
@@ -200,10 +222,13 @@ function WordBankPanel() {
                 title="Word Bank Mode"
                 paragraphs={[
                     intro,
-                    "Swipe right to move a word into the Word Bank. Swipe left to put it back.",
-                    "Tap a word in the Bank to enter it.",
-                    "Drag words to re-order the Word Bank.",
-                    "Drag a word out of the Word Bank area to delete a saved Word Bank word.",
+                    // "Swipe right to move a word into the Word Bank. Swipe left to put it back.",
+                    // "Tap a word in the Bank to enter it.",
+                    // "Drag words to re-order the Word Bank.",
+                    // "Drag a word out of the Word Bank area to delete a saved Word Bank word.",
+                    "Swipe right to save a typed out word.",
+                    "Tap a saved word to select it. Tap again to play it.",
+                    "Swipe a saved word to remove it from the Word Bank."
                 ]}
             />
             <Copy
@@ -211,10 +236,16 @@ function WordBankPanel() {
                 title="Word Bank Mode"
                 paragraphs={[
                     intro,
-                    "→ : Add a typed word to the Bank. You can also drag words into the Bank.",
-                    "← : Return a Word Bank word to the typing Word Boxes.",
-                    "↑↓ : Scroll the Word Bank words. Scrolling past the Bank returns focus to the Word Boxes for typing words.",
-                    "Del: Delete a saved Word Bank word.",
+                    // "→ : Add a typed word to the Bank. You can also drag words into the Bank.",
+                    // "← : Return a Word Bank word to the typing Word Boxes.",
+                    // "↑↓ : Scroll the Word Bank words. Scrolling past the Bank returns focus to the Word Boxes for typing words.",
+                    // "Del: Delete a saved Word Bank word.",
+                    "→ : Add a typed word to the Bank.",
+                    "↑ ↓ : Browse your Word Bank.",
+                    "Enter/← : Pick a saved word to play.",
+                    "Del deletes the highlighted word.",
+                    //     Enter again to submit."
+                    //     Scroll past the Bank to type words directly."
                 ]}
             />
         </>
