@@ -261,6 +261,21 @@
     }
 }
 
+/* ---------- Call-to-action button (under each tab) ---------- */
+/* Only needed if HowToPlayModal renders <div className="howto-action">. */
+
+.howto-action {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+.howto-action button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
 /* ---------- Sliding selector ---------- */
 
 .howto-switch {
@@ -275,6 +290,7 @@
     box-sizing: border-box;
     border-radius: 100px;
     background: var(--howto-switch-bg);
+    --howto-tab-index: 0; /* default */
 }
 
 /* The green pill: as wide as one of the three buttons. It slides by its own
@@ -319,5 +335,40 @@
 
     .howto-switch__thumb {
         transition: none;
+    }
+}
+
+/* ---------- Narrow screens: shrink the Word Bank illustration ----------
+   At the desktop size the illustration is 269px wide (159px board + 23px gap
+   + 1px divider + 86px list), but a phone's content area is only ~253px, so it
+   overflowed and got clipped on the left.
+
+   Everything in the illustration is derived from --howto-tile and --howto-gap,
+   so we set those on the panel and the tiles, board and bank height all
+   recalculate together. This block must stay AFTER the base rules above. */
+@media (max-width: 520px) {
+    .howto-panel--wordbank {
+        /* ~26px on a 320px phone, ~31px on a 390px phone, never above 32px */
+        --howto-tile: clamp(26px, 8vw, 32px);
+        --howto-gap: 4px;
+        --howto-illustration-height: 180px; /* was 220px: less empty space above/below */
+    }
+
+    .howto-illustration--bank {
+        gap: 14px;
+        padding-bottom: 8px;
+    }
+
+    .howto-bank__list {
+        width: 72px;
+    }
+
+    .howto-bank__word {
+        font-size: 13px;
+        line-height: 22px; /* 5 words = 110px, fits the board height at the smallest size */
+    }
+
+    .howto-bank__word--active {
+        font-size: 15px;
     }
 }
