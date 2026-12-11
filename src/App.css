@@ -1419,10 +1419,15 @@ footer {
     }
 }
 
-/* Medium Mobile Devices */
+/* Medium & Small Mobile Devices */
 @media (max-width: 520px) {
     .modal-layer {
         --modal-scale: 1.2;
+        --modal-visual-width: 520px;
+        --modal-max-w: calc((100vw - 16px) / var(--modal-scale));
+        --modal-max-h: calc((100dvh - 16px) / var(--modal-scale));
+
+        padding: 16px;
     }
 }
 
