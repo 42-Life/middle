@@ -1,5 +1,4 @@
-import type { StoredGameProgress } from "../constants/types";
-import { shouldBypassGamePersistence } from "./developerSettings";
+import type { StoredGameProgress } from "../../constants/types.ts";
 
 const STORAGE_KEY_PREFIX = "middle.game-progress.v1";
 
@@ -12,7 +11,7 @@ function isWord(value: unknown): value is string {
 }
 
 export function loadGameProgress(dateKey: string, startWord: string): StoredGameProgress | null {
-    if (typeof window === "undefined" || shouldBypassGamePersistence()) return null;
+    if (typeof window === "undefined") return null;
 
     try {
         const stored = JSON.parse(
@@ -46,7 +45,7 @@ export function saveGameProgress(
     guess: string,
     wordBank: string[],
 ) {
-    if (typeof window === "undefined" || shouldBypassGamePersistence()) return;
+    if (typeof window === "undefined") return;
 
     try {
         const stored: StoredGameProgress = {
@@ -63,7 +62,7 @@ export function saveGameProgress(
 }
 
 export function clearGameProgress(dateKey: string) {
-    if (typeof window === "undefined" || shouldBypassGamePersistence()) return;
+    if (typeof window === "undefined") return;
 
     try {
         window.localStorage.removeItem(storageKey(dateKey));

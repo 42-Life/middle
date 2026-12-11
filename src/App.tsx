@@ -9,10 +9,10 @@ import {
     loadGameResults,
     recordGameResult,
     summarizeGameResults,
-} from "./lib/gameStats";
+} from "./lib/game-state/gameStats.ts";
 // Persistence
-import { clearGameProgress, loadGameProgress, saveGameProgress } from "./lib/gameProgress";
-import { loadGamePreferences, saveGamePreferences } from "./lib/gamePreferences";
+import { clearGameProgress, loadGameProgress, saveGameProgress } from "./lib/game-state/gameProgress.ts";
+import { loadGamePreferences, saveGamePreferences } from "./lib/game-state/gamePreferences.ts";
 
 // Stats Display Post Game
 import { findOptimalSolution } from "./lib/optimalSolution";
@@ -21,11 +21,31 @@ import { useDailyPuzzle } from "./lib/useDailyPuzzle";
 import yesterdaySolution from "./lib/yesterdaySolution.ts";
 import { buildShareText } from "./lib/shareResults";
 import {StatsPager} from "./components/StatsPager.tsx";
+import posthog from "./lib/analytics/posthog.ts";
+import { logger } from "./lib/analytics/logger.ts";
 
+// Analytics
+import {
+    trackPuzzleStarted,
+    trackPuzzleStep,
+    trackPuzzleCompleted,
+    type SolutionBucket, trackPuzzleCopyShared
+} from "./lib/analytics/analytics.ts";
+
+// CONSTANTS
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const MAX_WORD_BANK_WORDS = 8;
 
 // TODO: Reintroduce the dark-mode preference when a light theme is implemented.
+
+function trackGameModeChange(
+    // Tracks when a user changes their game mode, and which section they changed it from
+    mode: "suggestion" | "word_bank",
+    enabled: boolean,
+    source: "preferences" | "how_to_play" | "onboarding",
+) {
+    posthog.capture("game_mode_changed", { mode, enabled, source });
+}
 
 function isNextWord(word: string, previousWord: string) {
     return (
@@ -136,7 +156,17 @@ function StatsFooter({ result }: { result: GameResult | null }) {
             }
 
             setCopied(true);
+
+            // Tracks event where user shares their puzzle. Also notes their guess data that's shared in copy-share
+            trackPuzzleCopyShared({
+                puzzle_number: result.puzzleNumber,
+                puzzle_date: result.dateKey,
+                guesses: result.guesses,
+                extra_steps: result.extraSteps
+            })
+
         } catch {
+            logger.warn("results copy failed", { puzzle_number: result.puzzleNumber });
             setCopied(false);
         }
     };
@@ -282,8 +312,15 @@ function GameModal({
                         <div className={styles.modalSection}>
                             <strong>Your privacy</strong>
                             <p>
-                                Middle keeps your game progress and puzzle statistics on this device. No personal
-                                information is required to play.
+                                Middle keeps your game progress and puzzle statistics on your device. No account
+                                or personal information is required to play.
+                            </p>
+                        </div>
+                        <div className={styles.modalSection}>
+                            <strong>Analytics</strong>
+                            <p>
+                                Middle uses anonymous analytics to understand how people use the game on a high level,
+                                including visits, puzzle attempts, completion rates and solution statistics.
                             </p>
                         </div>
                         <div className={styles.modalSection}>
@@ -674,8 +711,10 @@ export default function App({
     function setModeThenClose(gameMode:string) {
         if (gameMode == "w") {
             setWordBankMode(true);
+            trackGameModeChange("word_bank", true, "onboarding");
         } else if (gameMode == "s") {
             setSuggestionMode(true);
+            trackGameModeChange("suggestion", true, "onboarding");
         }
         setOnboardingDismissed(true);
     }
@@ -783,34 +822,63 @@ export default function App({
     );
 
     useEffect(() => {
-        const savedResult = loadGameResults().find(
-            (result) => result.dateKey === puzzle.dateKey && result.puzzleNumber === puzzle.puzzleNumber,
-        );
-        const savedProgress = savedResult
-            ? null
-            : loadGameProgress(puzzle.dateKey, puzzle.startWord);
-        setSubmittedWords(savedResult?.words ?? savedProgress?.submittedWords ?? [puzzle.startWord]);
-        setGuess(savedProgress?.guess ?? "");
-        setMessage("");
-        setComplete(Boolean(savedResult));
-        setHasHiddenAbove(false);
-        setHasHiddenBelow(false);
-        setSuggestionIndex(0);
-        setWordBank(savedProgress?.wordBank ?? []);
-        setActiveBankWord("");
-        setIsWordBankNavigating(false);
-        setBankBoundaryExitDirection(null);
-        setDraggingBankWord("");
-        setDraggingSuggestionWord("");
-        setWordBankShakeKey(0);
-        setPostGameResult(savedResult ?? null);
-        setPostGameOpen(false);
-        setCongratsVisible(false);
-        setResultsLinkVisible(Boolean(savedResult));
-        winTimersRef.current.forEach(window.clearTimeout);
-        winTimersRef.current = [];
-        if (savedResult) clearGameProgress(puzzle.dateKey);
-        setHydratedDateKey(puzzle.dateKey);
+
+        try {
+            // Load previously saved result if one exists
+            const savedResult = loadGameResults().find(
+                (result) => result.dateKey === puzzle.dateKey && result.puzzleNumber === puzzle.puzzleNumber,
+            );
+
+            // Load unfinished progress iff puzzle hasn't been completed alteady
+            const savedProgress = savedResult
+                ? null
+                : loadGameProgress(puzzle.dateKey, puzzle.startWord);
+
+            // Restore player's game state
+            setSubmittedWords(savedResult?.words ?? savedProgress?.submittedWords ?? [puzzle.startWord]);
+            setGuess(savedProgress?.guess ?? "");
+            setMessage("");
+            setComplete(Boolean(savedResult));
+            setHasHiddenAbove(false);
+            setHasHiddenBelow(false);
+            setSuggestionIndex(0);
+            setWordBank(savedProgress?.wordBank ?? []);
+            setActiveBankWord("");
+            setIsWordBankNavigating(false);
+            setBankBoundaryExitDirection(null);
+            setDraggingBankWord("");
+            setDraggingSuggestionWord("");
+            setWordBankShakeKey(0);
+            setPostGameResult(savedResult ?? null);
+            setPostGameOpen(false);
+            setCongratsVisible(false);
+            setResultsLinkVisible(Boolean(savedResult));
+            winTimersRef.current.forEach(window.clearTimeout);
+            winTimersRef.current = [];
+            if (savedResult) clearGameProgress(puzzle.dateKey);
+            setHydratedDateKey(puzzle.dateKey);
+        } catch (error) {
+            logger.error("Failed to restore puzzle progress", {
+                puzzle_number: puzzle.puzzleNumber,
+                puzzle_date: puzzle.dateKey,
+                operation: "restore_progress",
+                error_message: error instanceof Error ? error.message : String(error),
+            })
+
+            // Fallback to fresh puzzle if restoration fails
+            setSubmittedWords([puzzle.startWord]);
+            setGuess("");
+            setMessage("");
+            setComplete(false);
+            setWordBank([]);
+            setPostGameResult(null);
+            setPostGameOpen(false);
+            setCongratsVisible(false);
+            setResultsLinkVisible(false);
+        } finally {
+            // Mark puzzle as hydrated, regardless of restoration failure/success
+            setHydratedDateKey(puzzle.dateKey);
+        }
     }, [puzzle.dateKey, puzzle.puzzleNumber, puzzle.startWord]);
 
     useEffect(() => {
@@ -923,6 +991,31 @@ export default function App({
 
             const completedWords = [...submittedWords, word];
             setSubmittedWords(completedWords);
+
+            // Confirms that a user has started a puzzle (made one submission). Store this anonymised data to PostHog
+            // Also notes the game modes being used at the start
+            if (submittedWords.length === 1) {
+                logger.info("puzzle started", { puzzle_number: puzzle.puzzleNumber });
+                trackPuzzleStarted({
+                    puzzle_number: puzzle.puzzleNumber,
+                    puzzle_date: puzzle.dateKey,
+                    suggestion_mode: suggestionMode,
+                    word_bank_mode: wordBankMode,
+                })
+            }
+
+            // Track every valid move submitted. Allows for determining global average path lengths per puzzle
+            trackPuzzleStep({
+                puzzle_number: puzzle.puzzleNumber,
+                puzzle_date: puzzle.dateKey,
+                step_number: completedWords.length - 1, // what step is the user on?
+
+                // Including mode metrics to determine whether game mode users get shorter/longer solutions on average
+                suggestion_mode: suggestionMode,
+                word_bank_mode: wordBankMode,
+            })
+
+
             setWordBank((current) => current.filter((bankWord) => bankWord !== word));
             setActiveBankWord("");
             setIsWordBankNavigating(false);
@@ -933,6 +1026,31 @@ export default function App({
             if (word === puzzle.finishWord) {
                 const guesses = completedWords.length - 1;
                 const optimalGuesses = optimalSolution!.guesses;
+                const extraSteps = Math.max(0, guesses - optimalGuesses);
+
+                // bucket for solution steps
+                const solutionBucket:SolutionBucket =
+                    extraSteps === 0 ? "optimal" :
+                    extraSteps === 1 ? "+1" :
+                    extraSteps === 2 ? "+2" :
+                    extraSteps === 3 ? "+3" :
+                    extraSteps === 4 ? "+4" :
+                    extraSteps === 5 ? "+5" :
+                    ">5"
+
+                // track completed puzzle & quality of solution relative to optimal
+                // Game modes at end of game noted as well
+                trackPuzzleCompleted({
+                    puzzle_number: puzzle.puzzleNumber,
+                    puzzle_date: puzzle.dateKey,
+                    guesses: guesses,
+                    optimal_guesses: optimalGuesses,
+                    extra_steps: extraSteps,
+                    solution_bucket: solutionBucket,
+                    suggestion_mode: suggestionMode,
+                    word_bank_mode: wordBankMode,
+                })
+
                 const result: GameResult = {
                     puzzleNumber: puzzle.puzzleNumber,
                     dateKey: puzzle.dateKey,
@@ -940,7 +1058,7 @@ export default function App({
                     finishWord: puzzle.finishWord,
                     guesses,
                     optimalGuesses,
-                    extraSteps: Math.max(0, guesses - optimalGuesses),
+                    extraSteps: extraSteps,
                     completedAt: new Date().toISOString(),
                     words: completedWords,
                     suggestionMode,
@@ -971,6 +1089,7 @@ export default function App({
             puzzle.startWord,
             submittedWords,
             suggestionMode,
+            wordBankMode,
             wordList,
         ],
     );
@@ -1795,16 +1914,28 @@ export default function App({
                 isOnboarding={false}
                 suggestionMode={suggestionMode}
                 wordBankMode={wordBankMode}
-                onEnableSuggestionMode={() => setSuggestionMode(true)}
-                onEnableWordBankMode={() => setWordBankMode(true)}
+                onEnableSuggestionMode={() => {
+                    setSuggestionMode(true);
+                    trackGameModeChange("suggestion", true, "how_to_play");
+                }}
+                onEnableWordBankMode={() => {
+                    setWordBankMode(true);
+                    trackGameModeChange("word_bank", true, "how_to_play");
+                }}
             />}
             {activeModal && activeModal !== "how-to" && (
                 <GameModal
                     distribution={stepDistribution}
                     name={activeModal}
                     onClose={() => setActiveModal(null)}
-                    onSuggestionModeChange={() => setSuggestionMode((enabled) => !enabled)}
-                    onWordBankModeChange={() => setWordBankMode((enabled) => !enabled)}
+                    onSuggestionModeChange={() => {
+                        trackGameModeChange("suggestion", !suggestionMode, "preferences");
+                        setSuggestionMode((enabled) => !enabled);
+                    }}
+                    onWordBankModeChange={() => {
+                        trackGameModeChange("word_bank", !wordBankMode, "preferences");
+                        setWordBankMode((enabled) => !enabled);
+                    }}
                     summary={statsSummary}
                     suggestionMode={suggestionMode}
                     wordBankMode={wordBankMode}
