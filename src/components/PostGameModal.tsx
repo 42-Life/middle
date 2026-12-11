@@ -53,6 +53,7 @@ export function PostGameModal({
                 {/* Statistics and pager */}
                 <div className={styles.statsLayout}>
                     <StatsPager
+                        footer={footer}
                         pages={[
                             {
                                 label: "today's stats",
@@ -145,7 +146,7 @@ export function PostGameModal({
                     />
 
                     {/* Existing countdown and copy-results footer */}
-                    {footer}
+                    {/*{footer}*/}
                 </div>
             </section>
         </div>

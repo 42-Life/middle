@@ -6,7 +6,7 @@
     display: flex;
     width: 100%;
     min-height: 0;
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     overflow-x: auto;
     overflow-y: hidden;
     /* Stops a two-finger swipe from triggering the browser's back/forward gesture. */
@@ -24,7 +24,11 @@
    the .stats-scroll rule in App.css regardless of load order. */
 .stats-pager > .stats-scroll {
     flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
     min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
     scroll-snap-align: start;
     scroll-snap-stop: always;
     /* Let horizontal swipes pass through to the pager; keep vertical scroll contained. */
