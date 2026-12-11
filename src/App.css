@@ -654,13 +654,290 @@ footer {
 
 .post-game-title,
 .distribution-title,
-.stats-screen h3 {
+.stats-screen h3,
+.stats-scroll h3 {
     font-family: "Alata:Regular", sans-serif;
     font-size: 14px;
     font-weight: 400;
     line-height: normal;
     white-space: nowrap;
 }
+
+
+/* =========================================================
+   STATS PAGE LAYOUT
+   ========================================================= */
+
+/* Prevent the modal itself from scrolling. */
+.modal-panel--stats {
+    height: min(555px, var(--modal-max-h));
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Fixed header */
+.modal-panel--stats .modal-header {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 27px 17px 0;
+}
+
+.modal-panel--stats .modal-title {
+    font-family: "Alata:Regular", sans-serif;
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.modal-panel--stats .modal-brand {
+    margin-top: 0;
+    color: var(--color-accent);
+    font-family: "Inter:Bold", sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+/* Main container */
+.stats-layout {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* =========================================================
+   SCROLLABLE MIDDLE
+   ========================================================= */
+
+.stats-scroll {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px 17px 20px;
+    gap: 0;
+
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    --stats-box-height: 155px;
+}
+
+.stats-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.stats-scroll > h3 {
+    flex-shrink: 0;
+    margin-top: 25px;
+}
+
+.stats-scroll > h3:first-child {
+    margin-top: 0;
+}
+
+/* =========================================================
+   TODAY'S STATS
+   ========================================================= */
+
+.stats-scroll .today-stats {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 10px;
+}
+
+.stats-scroll .today-stats > div {
+    display: flex;
+    min-width: 0;
+    height: 77px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    background: #4b4b4b;
+}
+
+.stats-scroll .today-stats strong {
+    font-family: "Inter:Bold", sans-serif;
+    font-size: 30px;
+    line-height: 1.1;
+}
+
+.stats-scroll .today-stats span {
+    color: var(--color-accent);
+    font-family: "Roboto Condensed:Light", sans-serif;
+    font-size: 13px;
+}
+
+/* Labels underneath the cards */
+.stats-labels {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 6px;
+}
+
+.stats-labels span {
+    font-family: var(--font-label);
+    font-size: 10px;
+    text-align: center;
+}
+
+/* =========================================================
+   GUESS DISTRIBUTION
+   ========================================================= */
+
+/*.stats-scroll .distribution-chart {*/
+/*    display: grid;*/
+/*    width: 100%;*/
+/*    height: 145px;*/
+/*    min-height: 145px;*/
+/*    grid-template-columns: repeat(7, 20px);*/
+/*    align-items: end;*/
+/*    justify-content: space-around;*/
+/*    margin: 10px 0 0;*/
+/*    padding: 10px 15px;*/
+/*    border-radius: 5px;*/
+/*    background: #4b4b4b;*/
+/*    box-sizing: border-box;*/
+/*}*/
+
+/*.stats-scroll .distribution-column {*/
+/*    height: 125px;*/
+/*}*/
+
+.stats-scroll .distribution-chart {
+    display: grid;
+    flex: 0 0 auto;
+    width: 100%;
+    height: var(--stats-box-height);
+    min-height: var(--stats-box-height);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: end;
+    justify-content: normal;
+    column-gap: 4%;
+    margin: 10px 0 0;
+    padding: 11px 14.6%;
+    border-radius: 5px;
+    background: #4b4b4b;
+    box-sizing: border-box;
+}
+
+.stats-scroll .distribution-column {
+    height: 133px;
+    grid-template-rows: 110px 23px;
+}
+
+.stats-scroll .distribution-bar {
+    width: 100%;
+    background: var(--color-accent);
+}
+
+.stats-scroll .distribution-bar--active {
+    background: #fff;
+    color: var(--color-accent);
+}
+
+.stats-scroll .distribution-label {
+    text-align: center;
+}
+
+/* =========================================================
+   OVERALL STATS
+   ========================================================= */
+
+.stats-scroll .stats-all-time {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 10px;
+}
+
+.stats-scroll .stats-all-time > div {
+    display: flex;
+    min-width: 0;
+    height: 77px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    grid-column: auto;
+    border-radius: 5px;
+    background: #4b4b4b;
+}
+
+.stats-scroll .stats-all-time strong {
+    font-family: "Inter:Bold", sans-serif;
+    font-size: 30px;
+    line-height: 1.1;
+}
+
+.stats-scroll .stats-all-time span {
+    color: var(--color-accent);
+    font-family: "Roboto Condensed:Light", sans-serif;
+    font-size: 13px;
+}
+
+/* =========================================================
+   YESTERDAY'S SOLUTION
+   ========================================================= */
+
+.yesterday-solution {
+    display: grid;
+    width: 100%;
+    flex: 0 0 auto;
+    height: var(--stats-box-height);
+    min-height: var(--stats-box-height);
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, auto);
+    grid-auto-columns: 1fr;
+    align-content: center;
+    justify-items: center;
+    gap: 3px 12px;
+    margin-top: 10px;
+    padding: 15px;
+    border-radius: 5px;
+    background: #4b4b4b;
+    box-sizing: border-box;
+}
+
+.yesterday-solution span {
+    font-family: var(--font-entry);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.solution-endpoint {
+    color: var(--color-accent);
+}
+
+/* =========================================================
+   FIXED BOTTOM SECTION
+   ========================================================= */
+
+.stats-footer {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-evenly;
+
+    /*width: 100%;*/
+    flex: 0 0 auto;
+    padding: 12px 17px 25px;
+    /*background: var(--color-surface);*/
+}
+
 
 .post-game-pair {
     margin-top: -1px;
@@ -775,10 +1052,10 @@ footer {
 
 .next-puzzle {
     font-family: Arial, sans-serif;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
     line-height: 1.1;
-    text-align: left;
+    text-align: center;
 }
 
 .next-puzzle strong {
@@ -788,8 +1065,8 @@ footer {
 
 .copy-results-button {
     display: flex;
-    width: 105px;
-    height: 24px;
+    width: 130px;
+    height: 32px;
     align-items: center;
     justify-content: center;
     gap: 5px;
@@ -797,13 +1074,13 @@ footer {
     background: #53b15f;
     color: #fff;
     font-family: "Alata:Regular", sans-serif;
-    font-size: 12px;
+    font-size: 14px;
     cursor: pointer;
 }
 
 .copy-results-button img {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
 }
 
 .copy-results-button:focus-visible {
@@ -811,51 +1088,51 @@ footer {
     outline-offset: 2px;
 }
 
-.stats-screen {
-    display: flex;
-    width: 100%;
-    flex: 1;
-    flex-direction: column;
-    align-items: center;
-    padding: 28px 17px 25px;
-}
+/*.stats-screen {*/
+/*    display: flex;*/
+/*    width: 100%;*/
+/*    flex: 1;*/
+/*    flex-direction: column;*/
+/*    align-items: center;*/
+/*    padding: 28px 17px 25px;*/
+/*}*/
 
-.stats-screen > h3 {
-    margin-top: 29px;
-}
+/*.stats-screen > h3 {*/
+/*    margin-top: 29px;*/
+/*}*/
 
-.stats-screen > h3:first-child {
-    margin-top: 0;
-}
+/*.stats-screen > h3:first-child {*/
+/*    margin-top: 0;*/
+/*}*/
 
-.stats-screen .today-stats {
-    margin-top: 7px;
-}
+/*.stats-screen .today-stats {*/
+/*    margin-top: 7px;*/
+/*}*/
 
-.stats-screen .distribution-chart {
-    margin-top: 5px;
-}
+/*.stats-screen .distribution-chart {*/
+/*    margin-top: 5px;*/
+/*}*/
 
-.stats-all-time {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(6, 1fr);
-    row-gap: 6px;
-    margin-top: 7px;
-}
+/*.stats-all-time {*/
+/*    display: grid;*/
+/*    width: 100%;*/
+/*    grid-template-columns: repeat(6, 1fr);*/
+/*    row-gap: 6px;*/
+/*    margin-top: 7px;*/
+/*}*/
 
-.stats-all-time span {
-    white-space: nowrap;
-}
+/*.stats-all-time span {*/
+/*    white-space: nowrap;*/
+/*}*/
 
-.stats-all-time > div:nth-child(1),
-.stats-all-time > div:nth-child(2) {
-    grid-column: span 3;
-}
+/*.stats-all-time > div:nth-child(1),*/
+/*.stats-all-time > div:nth-child(2) {*/
+/*    grid-column: span 3;*/
+/*}*/
 
-.stats-all-time > div:nth-child(n + 3) {
-    grid-column: span 2;
-}
+/*.stats-all-time > div:nth-child(n + 3) {*/
+/*    grid-column: span 2;*/
+/*}*/
 
 .modal-header {
     padding-top: 31px;
@@ -1237,4 +1514,34 @@ footer {
     .post-game-panel {
         padding: 32px 24px;
     }
+}
+
+/* =========================================================
+   GAME WORD PAIR — STATS HEADER
+   ========================================================= */
+
+.modal-panel--stats .modal-brand {
+    display: block;
+    margin-top: 0;
+    color: var(--color-accent);
+    font-family: var(--font-entry); /* Alata, same as the title */
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    font-synthesis: none;
+}
+
+
+.post-game-panel .post-game-pair {
+    display: block;
+    color: var(--color-accent);
+    font-family: "Inter", sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    font-synthesis: none;
 }

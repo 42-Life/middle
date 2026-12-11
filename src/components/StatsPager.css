@@ -1,0 +1,83 @@
+/* Stats modal: two horizontally swipeable screens with page dots.
+   Touch swipes and two-finger trackpad swipes are native scrolling that
+   snaps to a page. Arrow keys and the dots are handled in StatsPager.tsx. */
+
+.stats-pager {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 0 1 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    /* Stops a two-finger swipe from triggering the browser's back/forward gesture. */
+    overscroll-behavior-x: contain;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.stats-pager::-webkit-scrollbar {
+    display: none;
+}
+
+/* Each page is an existing .stats-scroll block. Compound selector so it beats
+   the .stats-scroll rule in App.css regardless of load order. */
+.stats-pager > .stats-scroll {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    /* Let horizontal swipes pass through to the pager; keep vertical scroll contained. */
+    overscroll-behavior-x: auto;
+    overscroll-behavior-y: contain;
+}
+
+/* ---------- Page dots ---------- */
+
+.stats-dots {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: center;
+    padding-top: 2px;
+}
+
+/* 20px tap target around a 7px dot */
+.stats-dot {
+    display: grid;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    place-items: center;
+}
+
+.stats-dot::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #858383;
+    content: "";
+    transition: background-color 160ms ease;
+}
+
+.stats-dot--active::before {
+    background: var(--color-accent, #53b15f);
+}
+
+.stats-dot:focus-visible {
+    border-radius: 50%;
+    outline: 2px solid var(--color-focus, #8ad794);
+    outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stats-pager {
+        scroll-behavior: auto;
+    }
+
+    .stats-dot::before {
+        transition: none;
+    }
+}
