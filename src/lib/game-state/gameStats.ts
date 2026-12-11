@@ -3,13 +3,12 @@ import type {
     GameStatsSummary,
     StepDistributionRow,
     StoredGameStats,
-} from "../constants/types";
-import { shouldBypassGamePersistence } from "./developerSettings";
+} from "../../constants/types.ts";
 
 const STORAGE_KEY = "middle.game-stats.v1";
 
 export function loadGameResults(): GameResult[] {
-    if (typeof window === "undefined" || shouldBypassGamePersistence()) return [];
+    if (typeof window === "undefined") return [];
 
     try {
         const stored = JSON.parse(
@@ -30,7 +29,6 @@ export function recordGameResult(result: GameResult): GameResult[] {
     );
 
     try {
-        if (shouldBypassGamePersistence()) return results;
         const stored: StoredGameStats = { version: 1, results };
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
     } catch {

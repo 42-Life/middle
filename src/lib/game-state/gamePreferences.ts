@@ -1,6 +1,3 @@
-
-import { shouldBypassGamePersistence } from "./developerSettings";
-
 const STORAGE_KEY = "middle.game-preferences.v1";
 
 // 1. Define the preferences that should be saved.
@@ -17,7 +14,7 @@ const DEFAULT_PREFERENCES: GamePreferences = {
 
 // 3. Load saved preferences from localStorage.
 export function loadGamePreferences(): GamePreferences {
-    if (typeof window === "undefined" || shouldBypassGamePersistence()) {
+    if (typeof window === "undefined") {
         return DEFAULT_PREFERENCES;
     }
 
@@ -46,7 +43,7 @@ export function loadGamePreferences(): GamePreferences {
 
 // 5. Save the current preferences.
 export function saveGamePreferences(preferences: GamePreferences) {
-    if (typeof window === "undefined" || shouldBypassGamePersistence()) {
+    if (typeof window === "undefined") {
         return;
     }
 
