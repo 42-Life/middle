@@ -666,16 +666,25 @@ footer {
    ========================================================= */
 
 /* Prevent the modal itself from scrolling. */
+/*.modal-panel--stats {*/
+/*    height: min(555px, var(--modal-max-h));*/
+/*    min-height: 0;*/
+
+/*    overflow-y: auto;*/
+/*    justify-content: center;*/
+
+/*    !*    overflow: hidden;*!*/
+/*    !*    display: flex;*!*/
+/*    !*    flex-direction: column;*!*/
+/*}*/
+
 .modal-panel--stats {
     height: min(555px, var(--modal-max-h));
     min-height: 0;
-
-    overflow-y: auto;
-    justify-content: center;
-
-    /*    overflow: hidden;*/
-    /*    display: flex;*/
-    /*    flex-direction: column;*/
+    overflow-y: visible;
+}
+.modal-panel.modal-panel--stats {
+    overflow: visible;
 }
 
 /* Fixed header */
@@ -1437,7 +1446,7 @@ footer {
         --modal-max-w: calc((100vw - 16px) / var(--modal-scale));
         --modal-max-h: calc((100dvh - 16px) / var(--modal-scale));
 
-        padding: 16px;
+        padding: 8px;
     }
 }
 
