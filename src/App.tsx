@@ -3,8 +3,7 @@ import { GuessDistributionChart } from "./components/GuessDistributionChart";
 import { PostGameModal } from "./components/PostGameModal";
 import { HowToPlayModal } from "./components/HowToPlayModal";
 import { styles } from "./constants/styles";
-import type {GameResult, menuLink, ModalName} from "./constants/types";
-import type { DailyPuzzleConfig } from "./lib/dailyPuzzle";
+import type {GameResult, menuLink, ModalName, OptimalSolution} from "./constants/types";
 import {
     buildStepDistribution,
     loadGameResults,
@@ -15,14 +14,18 @@ import {
 import { clearGameProgress, loadGameProgress, saveGameProgress } from "./lib/gameProgress";
 import { loadGamePreferences, saveGamePreferences } from "./lib/gamePreferences";
 
+// Stats Display Post Game
 import { findOptimalSolution } from "./lib/optimalSolution";
+import {type DailyPuzzle, type DailyPuzzleConfig} from "./lib/dailyPuzzle";
 import { useDailyPuzzle } from "./lib/useDailyPuzzle";
+import yesterdaySolution from "./lib/yesterdaySolution.ts";
+import { buildShareText } from "./lib/shareResults";
+import {StatsPager} from "./components/StatsPager.tsx";
 
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const MAX_WORD_BANK_WORDS = 8;
 
 // TODO: Reintroduce the dark-mode preference when a light theme is implemented.
-// TODO: Update the How to Play or Game Modes modal with instructions for suggestion and Word Bank modes.
 
 function isNextWord(word: string, previousWord: string) {
     return (
@@ -63,6 +66,103 @@ function PreferenceSwitch({
     );
 }
 
+
+function timeUntilLocalMidnight(now: Date) {
+    const midnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0, 0, 0, 0,
+    );
+
+    const totalMinutes = Math.max(
+        0,
+        Math.ceil((midnight.getTime() - now.getTime()) / 60_000),
+    );
+
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    return `${hours} ${hours === 1 ? "hr" : "hrs"}, ${minutes} ${minutes === 1 ? "min" : "mins"}`;
+}
+
+function StatsFooter({ result }: { result: GameResult | null }) {
+    const [now, setNow] = useState(() => new Date());
+    const [copied, setCopied] = useState(false);
+
+    useEffect(() => {
+        const interval = window.setInterval(
+            () => setNow(new Date()),
+            30_000,
+        );
+
+        return () => window.clearInterval(interval);
+    }, []);
+
+    const copyResults = async () => {
+        if (!result) return;
+
+        const shareText = buildShareText(result, true);
+
+        try {
+            let success = false;
+
+            if (navigator.clipboard?.writeText) {
+                try {
+                    await navigator.clipboard.writeText(shareText);
+                    success = true;
+                } catch {
+                    success = false;
+                }
+            }
+
+            // Fallback for browsers without clipboard access.
+            if (!success) {
+                const textArea = document.createElement("textarea");
+
+                textArea.value = shareText;
+                textArea.style.position = "fixed";
+                textArea.style.opacity = "0";
+
+                document.body.appendChild(textArea);
+                textArea.select();
+
+                success = document.execCommand("copy");
+                textArea.remove();
+            }
+
+            if (!success) {
+                throw new Error("Copy failed");
+            }
+
+            setCopied(true);
+        } catch {
+            setCopied(false);
+        }
+    };
+
+    return (
+        <div className={styles.statsFooter}>
+
+            <p className={styles.nextPuzzle}>
+                Next middle in{" "}
+                <strong>{timeUntilLocalMidnight(now)}</strong>
+            </p>
+
+            <button
+                className={styles.copyResultsButton}
+                onClick={copyResults}
+                type="button"
+                disabled={!result}
+            >
+                <img src="/assets/copy-results.svg" alt="" />
+                {copied ? "Copied" : "Copy Results"}
+            </button>
+
+        </div>
+    );
+}
+
 function GameModal({
                        name,
                        onClose,
@@ -73,6 +173,8 @@ function GameModal({
                        distribution,
                        summary,
                        todayResult,
+                       todayPuzzle,
+                       yesterdaySolution,
                    }: {
     name: ModalName;
     onClose: () => void;
@@ -83,6 +185,8 @@ function GameModal({
     distribution: ReturnType<typeof buildStepDistribution>;
     summary: ReturnType<typeof summarizeGameResults>;
     todayResult: GameResult | null;
+    todayPuzzle: DailyPuzzle;
+    yesterdaySolution: OptimalSolution | null;
 }) {
     const panelClass = {
         "how-to": styles.modalPanelHowTo,
@@ -101,11 +205,27 @@ function GameModal({
                 onMouseDown={(event) => event.stopPropagation()}
                 role="dialog"
             >
+                {/*<header className={styles.modalHeader}>*/}
+                {/*    <h2 className={styles.modalTitle} id="game-modal-title">*/}
+                {/*        {modalTitles[name]}*/}
+                {/*    </h2>*/}
+                {/*    /!*<p className={styles.modalBrand}>middle</p>*!/*/}
+                {/*</header>*/}
                 <header className={styles.modalHeader}>
-                    <h2 className={styles.modalTitle} id="game-modal-title">
-                        {modalTitles[name]}
-                    </h2>
-                    {/*<p className={styles.modalBrand}>middle</p>*/}
+                    {name === "stats" ? (
+                        <>
+                            <h2 className={styles.modalTitle} id={'game-modal-title'}>
+                                Today's Game
+                            </h2>
+                            <p className={styles.modalBrand}>
+                                {todayPuzzle.startWord} to {todayPuzzle.finishWord}
+                            </p>
+                        </>
+                    ) : (
+                        <h2 className={styles.modalTitle} id={'game-modal-title'}>
+                            {modalTitles[name]}
+                        </h2>
+                    )}
                 </header>
 
                 {name === "how-to" && (
@@ -174,52 +294,247 @@ function GameModal({
                 )}
 
                 {name === "stats" && (
-                    <div className={styles.statsScreen}>
-                        <h3>Today’s Game</h3>
-                        <div className={styles.todayStats}>
-                            <div>
-                                <strong>{todayResult?.guesses ?? "—"}</strong>
-                                <span>Steps Used</span>
-                            </div>
-                            <div>
-                                <strong>{todayResult?.extraSteps ?? "—"}</strong>
-                                <span>Above Optimal</span>
-                            </div>
-                            <div>
-                                <strong>{todayResult?.optimalGuesses ?? "—"}</strong>
-                                <span>Optimal Solution</span>
-                            </div>
-                        </div>
-                        <h3>Guess Distribution</h3>
-                        <GuessDistributionChart
-                            distribution={distribution}
-                            highlightedExtraSteps={todayResult?.extraSteps}
+                    <div className={styles.statsLayout}>
+                        <StatsPager
+                            footer={<StatsFooter result={todayResult}/>}
+                            pages={[
+                                {
+                                    label: "today's stats",
+                                    content: (
+                                        <>
+                                            <h3>Today's Stats</h3>
+
+                                            <div className={styles.todayStats}>
+                                                <div>
+                                                    <strong>{todayResult?.guesses ?? "—"}</strong>
+                                                    <span>Steps</span>
+                                                </div>
+                                                <div>
+                                                    <strong>{todayResult?.extraSteps ?? "—"}</strong>
+                                                    <span>Steps</span>
+                                                </div>
+                                                <div>
+                                                    <strong>{todayResult?.optimalGuesses ?? "—"}</strong>
+                                                    <span>Steps</span>
+                                                </div>
+                                            </div>
+
+                                            <div className={styles.statsLabels}>
+                                                <span>Your Path</span>
+                                                <span>Above Optimal</span>
+                                                <span>Best Path</span>
+                                            </div>
+
+                                            <h3>Guess Distribution</h3>
+
+                                            <GuessDistributionChart
+                                                distribution={distribution}
+                                                highlightedExtraSteps={todayResult?.extraSteps}
+                                            />
+                                        </>
+                                    ),
+                                },
+                                {
+                                    label: "overall stats",
+                                    content: (
+                                        <>
+                                            <h3>Overall Stats</h3>
+
+                                            <div className={styles.statsAllTime}>
+                                                <div>
+                                                    <strong>{summary.currentStreak}</strong>
+                                                    <span>Days</span>
+                                                </div>
+                                                <div>
+                                                    <strong>{summary.wins}</strong>
+                                                    <span>Games</span>
+                                                </div>
+                                                <div>
+                                                    <strong>{summary.longestStreak}</strong>
+                                                    <span>Days</span>
+                                                </div>
+                                            </div>
+
+                                            <div className={styles.statsLabels}>
+                                                <span>Current Streak</span>
+                                                <span>Win Count</span>
+                                                <span>Longest Streak</span>
+                                            </div>
+
+                                            <h3>Yesterday's Solution</h3>
+
+                                            <div className={styles.yesterdaySolution}>
+                                                {yesterdaySolution ? (
+                                                    yesterdaySolution.words.map((word, index) => (
+                                                        <span
+                                                            key={`${word}-${index}`}
+                                                            className={
+                                                                index === 0 || index === yesterdaySolution.words.length - 1
+                                                                    ? styles.solutionEndpoint
+                                                                    : ""
+                                                            }
+                                                        >
+                                            {word}
+                                        </span>
+                                                    ))
+                                                ) : (
+                                                    <span>Solution unavailable</span>
+                                                )}
+                                            </div>
+                                        </>
+                                    ),
+                                },
+                            ]}
                         />
-                        <h3>All Time Stats</h3>
-                        <div className={styles.statsAllTime}>
-                            <div>
-                                <strong>{summary.currentStreak}</strong>
-                                <span>Current Streak</span>
-                            </div>
-                            <div>
-                                <strong>{summary.longestStreak}</strong>
-                                <span>Longest Streak</span>
-                            </div>
-                            <div>
-                                <strong>{summary.averageExtraSteps.toFixed(1)}</strong>
-                                <span>Avg Extra Steps</span>
-                            </div>
-                            <div>
-                                <strong>{summary.wins}</strong>
-                                <span>Wins</span>
-                            </div>
-                            <div>
-                                <strong>{summary.winRate}</strong>
-                                <span>Win Rate %</span>
-                            </div>
-                        </div>
+                        {/*<StatsFooter result={todayResult} />*/}
                     </div>
                 )}
+
+                {/*{name === "stats" && (*/}
+                {/*    <div className={styles.statsLayout}>*/}
+
+                {/*        /!* STEP 1: SCROLLABLE MIDDLE *!/*/}
+                {/*        <div className={styles.statsScroll}>*/}
+
+                {/*            /!* Today's statistics *!/*/}
+                {/*            <h3>Today's Stats</h3>*/}
+
+                {/*            <div className={styles.todayStats}>*/}
+                {/*                <div>*/}
+                {/*                    <strong>{todayResult?.guesses ?? "—"}</strong>*/}
+                {/*                    <span>Steps</span>*/}
+                {/*                </div>*/}
+
+                {/*                <div>*/}
+                {/*                    <strong>{todayResult?.extraSteps ?? "—"}</strong>*/}
+                {/*                    <span>Steps</span>*/}
+                {/*                </div>*/}
+
+                {/*                <div>*/}
+                {/*                    <strong>{todayResult?.optimalGuesses ?? "—"}</strong>*/}
+                {/*                    <span>Steps</span>*/}
+                {/*                </div>*/}
+                {/*            </div>*/}
+
+                {/*            <div className={styles.statsLabels}>*/}
+                {/*                <span>Your Path</span>*/}
+                {/*                <span>Above Optimal</span>*/}
+                {/*                <span>Best Path</span>*/}
+                {/*            </div>*/}
+
+                {/*            /!* Guess distribution *!/*/}
+                {/*            <h3>Guess Distribution</h3>*/}
+
+                {/*            <GuessDistributionChart*/}
+                {/*                distribution={distribution}*/}
+                {/*                highlightedExtraSteps={todayResult?.extraSteps}*/}
+                {/*            />*/}
+
+                {/*            /!* Overall statistics *!/*/}
+                {/*            <h3>Overall Stats</h3>*/}
+
+                {/*            <div className={styles.statsAllTime}>*/}
+                {/*                <div>*/}
+                {/*                    <strong>{summary.currentStreak}</strong>*/}
+                {/*                    <span>Days</span>*/}
+                {/*                </div>*/}
+
+                {/*                <div>*/}
+                {/*                    <strong>{summary.wins}</strong>*/}
+                {/*                    <span>Games</span>*/}
+                {/*                </div>*/}
+
+                {/*                <div>*/}
+                {/*                    <strong>{summary.longestStreak}</strong>*/}
+                {/*                    <span>Days</span>*/}
+                {/*                </div>*/}
+                {/*            </div>*/}
+
+                {/*            <div className={styles.statsLabels}>*/}
+                {/*                <span>Current Streak</span>*/}
+                {/*                <span>Win Count</span>*/}
+                {/*                <span>Longest Streak</span>*/}
+                {/*            </div>*/}
+
+                {/*            /!* Yesterday's solution *!/*/}
+                {/*            <h3>Yesterday's Solution</h3>*/}
+
+                {/*            <div className={styles.yesterdaySolution}>*/}
+                {/*                {yesterdaySolution ? (*/}
+                {/*                    yesterdaySolution.words.map((word, index) => (*/}
+                {/*                        <span*/}
+                {/*                            key={`${word}-${index}`}*/}
+                {/*                            className={*/}
+                {/*                                index === 0 ||*/}
+                {/*                                index === yesterdaySolution.words.length - 1*/}
+                {/*                                    ? styles.solutionEndpoint*/}
+                {/*                                    : ""*/}
+                {/*                            }*/}
+                {/*                        >*/}
+                {/*            {word}*/}
+                {/*        </span>*/}
+                {/*                    ))*/}
+                {/*                ) : (*/}
+                {/*                    <span>Solution unavailable</span>*/}
+                {/*                )}*/}
+                {/*            </div>*/}
+
+                {/*        </div>*/}
+
+                {/*        /!* STEP 2: FIXED BOTTOM *!/*/}
+                {/*        <StatsFooter result={todayResult} />*/}
+
+                {/*    </div>*/}
+                {/*)}*/}
+
+
+                {/*{name === "stats" && (*/}
+                {/*    <div className={styles.statsScreen}>*/}
+                {/*        <h3>Today’s Game</h3>*/}
+                {/*        <div className={styles.todayStats}>*/}
+                {/*            <div>*/}
+                {/*                <strong>{todayResult?.guesses ?? "—"}</strong>*/}
+                {/*                <span>Steps Used</span>*/}
+                {/*            </div>*/}
+                {/*            <div>*/}
+                {/*                <strong>{todayResult?.extraSteps ?? "—"}</strong>*/}
+                {/*                <span>Above Optimal</span>*/}
+                {/*            </div>*/}
+                {/*            <div>*/}
+                {/*                <strong>{todayResult?.optimalGuesses ?? "—"}</strong>*/}
+                {/*                <span>Optimal Solution</span>*/}
+                {/*            </div>*/}
+                {/*        </div>*/}
+                {/*        <h3>Guess Distribution</h3>*/}
+                {/*        <GuessDistributionChart*/}
+                {/*            distribution={distribution}*/}
+                {/*            highlightedExtraSteps={todayResult?.extraSteps}*/}
+                {/*        />*/}
+                {/*        <h3>All Time Stats</h3>*/}
+                {/*        <div className={styles.statsAllTime}>*/}
+                {/*            <div>*/}
+                {/*                <strong>{summary.currentStreak}</strong>*/}
+                {/*                <span>Current Streak</span>*/}
+                {/*            </div>*/}
+                {/*            <div>*/}
+                {/*                <strong>{summary.longestStreak}</strong>*/}
+                {/*                <span>Longest Streak</span>*/}
+                {/*            </div>*/}
+                {/*            <div>*/}
+                {/*                <strong>{summary.averageExtraSteps.toFixed(1)}</strong>*/}
+                {/*                <span>Avg Extra Steps</span>*/}
+                {/*            </div>*/}
+                {/*            <div>*/}
+                {/*                <strong>{summary.wins}</strong>*/}
+                {/*                <span>Wins</span>*/}
+                {/*            </div>*/}
+                {/*            <div>*/}
+                {/*                <strong>{summary.winRate}</strong>*/}
+                {/*                <span>Win Rate %</span>*/}
+                {/*            </div>*/}
+                {/*        </div>*/}
+                {/*    </div>*/}
+                {/*)}*/}
 
                 {name === "preferences" && (
                     <div className={styles.preferences}>
@@ -330,6 +645,10 @@ export default function App({
     puzzleConfig: DailyPuzzleConfig;
 }) {
     const puzzle = useDailyPuzzle(wordListSource, puzzleConfig);
+
+    // yesterday's solution
+    const yesterdayOptimalPath = yesterdaySolution(puzzle, wordListSource, puzzleConfig);
+
     const wordList = useMemo(
         () => new Set(wordListSource.map((word) => word.toUpperCase())),
         [wordListSource],
@@ -1490,16 +1809,21 @@ export default function App({
                     suggestionMode={suggestionMode}
                     wordBankMode={wordBankMode}
                     todayResult={postGameResult}
+                    todayPuzzle={puzzle}
+                    yesterdaySolution={yesterdayOptimalPath}
                 />
             )}
 
             {postGameResult && postGameOpen && (
                 <PostGameModal
-                    darkMode
                     distribution={stepDistribution}
+                    footer={<StatsFooter result={postGameResult} />}
                     onClose={() => setPostGameOpen(false)}
                     result={postGameResult}
                     summary={statsSummary}
+                    startWord={puzzle.startWord}
+                    finishWord={puzzle.finishWord}
+                    yesterdaySolution={yesterdayOptimalPath}
                 />
             )}
         </main>

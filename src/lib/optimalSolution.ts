@@ -135,7 +135,7 @@ export function DisplayOptimalSolution(
 // console.log(DisplayOptimalSolution("BUOY", "DRIP"))
 // // Expect 8 steps, BUOY -> BUSY -> BUST -> BAST -> BAIT -> GAIT -> GRIT -> GRIP -> DRIP
 //
-console.log(DisplayOptimalSolution("NEON", "TIPS"));
+console.log(DisplayOptimalSolution("GAME", "PLAY"));
 
 console.log(patternFor("NEON", 0));
 console.log(patternFor("NEON", 3));

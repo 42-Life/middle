@@ -77,7 +77,22 @@ export const styles = {
     postGameActions: "post-game-actions",
     copyResultsButton: "copy-results-button",
     nextPuzzle: "next-puzzle",
+    // statsScreen: "stats-screen",
+    // statsAllTime: "stats-all-time",
+    // statusSlot: "status-slot",
+    // Stats page layout
     statsScreen: "stats-screen",
+    statsLayout: "stats-layout",
+    statsScroll: "stats-scroll",
+    statsFooter: "stats-footer",
+
+    // Overall statistics
     statsAllTime: "stats-all-time",
+    statsLabels: "stats-labels",
+
+    // Yesterday's solution
+    yesterdaySolution: "yesterday-solution",
+    solutionEndpoint: "solution-endpoint",
+
     statusSlot: "status-slot",
 } as const;
