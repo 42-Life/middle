@@ -66,7 +66,7 @@ export function PostGameModal({
                                                 <span>Steps</span>
                                             </div>
                                             <div>
-                                                <strong>{result?.extraSteps ?? "—"}</strong>
+                                                <strong>{result?.extraSteps != null ? `+${result.extraSteps}` : "-"}</strong>
                                                 <span>Steps</span>
                                             </div>
                                             <div>

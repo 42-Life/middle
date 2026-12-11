@@ -1112,7 +1112,7 @@ footer {
     font-size: 18px;
     font-weight: 700;
     line-height: 1.1;
-    padding-bottom: 8px;
+    padding: 1px 8px 12px;
 }
 
 .modal-copy {
@@ -1406,9 +1406,9 @@ footer {
     }
 
     .copy-results-button {
-        width: 120px;
+        width: 116px;
         height: 32px;
-        font-size: 12px;
+        font-size: 13px;
     }
 
     .stats-scroll {
