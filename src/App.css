@@ -679,7 +679,7 @@ footer {
 /*}*/
 
 .modal-panel--stats {
-    height: min(555px, var(--modal-max-h));
+    height: min(584px, var(--modal-max-h));
     min-height: 0;
     overflow-y: visible;
 }
@@ -725,14 +725,14 @@ footer {
    ========================================================= */
 
 .stats-scroll {
+
     display: flex;
     width: 100%;
     min-height: 0;
     flex: 1 1 auto;
     flex-direction: column;
     align-items: center;
-    /*padding: 15px 17px 20px;*/
-    /*padding: 0 17px;*/
+    justify-content: flex-start;
     gap: 0;
 
     overflow-x: hidden;
@@ -740,11 +740,31 @@ footer {
 
     overscroll-behavior: contain;
     scrollbar-width: none;
-    --stats-box-height: 155px;
 
-    /* Edit: 12/11 4:09pm */
-    justify-content: safe center;
+    --stats-box-height: 190px;
+
     padding: 0 17px;
+
+    /*display: flex;*/
+    /*width: 100%;*/
+    /*min-height: 0;*/
+    /*flex: 1 1 auto;*/
+    /*flex-direction: column;*/
+    /*align-items: center;*/
+    /*!*padding: 15px 17px 20px;*!*/
+    /*!*padding: 0 17px;*!*/
+    /*gap: 0;*/
+
+    /*overflow-x: hidden;*/
+    /*overflow-y: auto;*/
+
+    /*overscroll-behavior: contain;*/
+    /*scrollbar-width: none;*/
+    /*--stats-box-height: 190px;*/
+
+    /*!* Edit: 12/11 4:09pm *!*/
+    /*justify-content: safe center;*/
+    /*padding: 0 17px;*/
 }
 
 .stats-scroll::-webkit-scrollbar {
@@ -1732,4 +1752,23 @@ footer {
     text-align: center;
     white-space: nowrap;
     font-synthesis: none;
+}
+
+
+/* Restoration */
+.modal-panel--stats {
+    height: min(584px, var(--modal-max-h));
+    min-height: 0;
+    overflow: visible;
+}
+
+.stats-scroll {
+    justify-content: flex-start;
+    --stats-box-height: 190px;
+}
+
+.stats-scroll .distribution-chart {
+    height: var(--stats-box-height);
+    min-height: var(--stats-box-height);
+    flex: 0 0 auto;
 }
