@@ -39,6 +39,7 @@
     flex: 0 0 auto;
     justify-content: center;
     padding-top: 2px;
+    padding-bottom: 8px;
 }
 
 /* 20px tap target around a 7px dot */
