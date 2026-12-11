@@ -741,7 +741,7 @@ footer {
     overscroll-behavior: contain;
     scrollbar-width: none;
 
-    --stats-box-height: 190px;
+    --stats-box-height: 155px;
 
     padding: 0 17px;
 
