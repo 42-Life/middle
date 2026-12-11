@@ -577,12 +577,6 @@ footer {
             0 0 28px 2px rgb(83 177 95 / 10%);
 }
 
-.modal-panel--stats {
-    height: min(555px, var(--modal-max-h));
-    min-height: 0;
-    overflow: hidden;
-}
-
 .modal-panel--stats .modal-header {
     padding-top: 24px;
 }
@@ -675,9 +669,13 @@ footer {
 .modal-panel--stats {
     height: min(555px, var(--modal-max-h));
     min-height: 0;
-    /*overflow: hidden;*/
+
     overflow-y: auto;
     justify-content: center;
+
+    /*    overflow: hidden;*/
+    /*    display: flex;*/
+    /*    flex-direction: column;*/
 }
 
 /* Fixed header */
@@ -724,7 +722,7 @@ footer {
     flex: 1 1 auto;
     flex-direction: column;
     align-items: center;
-    padding: 15px 17px 20px;
+    /*padding: 15px 17px 20px;*/
     /*padding: 0 17px;*/
     gap: 0;
 
@@ -734,6 +732,10 @@ footer {
     overscroll-behavior: contain;
     scrollbar-width: none;
     --stats-box-height: 155px;
+
+    /* Edit: 12/11 4:09pm */
+    justify-content: safe center;
+    padding: 0 17px;
 }
 
 .stats-scroll::-webkit-scrollbar {
@@ -942,6 +944,9 @@ footer {
     flex: 0 0 auto;
     padding: 12px 17px 25px;
     /*background: var(--color-surface);*/
+
+    /*  Change 12/11 4:15pm   */
+    margin-top: auto;
 }
 
 
@@ -1411,9 +1416,10 @@ footer {
         font-size: 12px;
     }
 
-    .stats-scroll {
-        padding: 0 16px;
-    }
+    /* Edit 12/11 4:09pm*/
+    /*.stats-scroll {*/
+    /*    padding: 0 16px;*/
+    /*}*/
 
     /* Nested short-screen condition replaces the old compound width/height query */
     @media (max-height: 700px) {
