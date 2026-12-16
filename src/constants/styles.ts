@@ -64,7 +64,7 @@ export const styles = {
     switchOn: "preference-switch--on",
     switchThumb: "preference-switch__thumb",
     postGamePanel: "post-game-panel",
-    postGameTitle: "post-game-title",
+    postGameTitle: "post-gamxe-title",
     postGamePair: "post-game-pair",
     todayStats: "today-stats",
     distributionTitle: "distribution-title",

@@ -30,6 +30,9 @@ export function PostGameModal({
                                   footer,
                                   onClose,
                               }: PostGameModalProps) {
+
+    // const stepDisplay:string = result!=null ? `(${result.optimalGuesses} steps)` : "";
+
     return (
         <div className={styles.modalLayer} onMouseDown={onClose}>
             <section

@@ -1491,8 +1491,13 @@ export default function App({
         [stepDistribution, submittedWords],
     );
 
+    // Hotfix: styling issue on larger screens (eg: iPhone 16)
+    // TODO: fix styling and change enable back to true
+    const ENABLE_ONBOARDING = false;
+
     const showOnboarding =
-        isNewUser
+        ENABLE_ONBOARDING
+        && isNewUser
         && !onboardingDismissed
         && activeModal === null
         && hydratedDateKey === puzzle.dateKey; // ensures modal doesn't flash up on refresh, uses hydration logic.
