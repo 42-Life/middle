@@ -532,8 +532,14 @@ footer {
 .modal-layer {
     --modal-scale: 1.5;
     --modal-visual-width: 433px;
-    --modal-max-w: calc((100vw - 32px) / var(--modal-scale));
-    --modal-max-h: calc((100dvh - 32px) / var(--modal-scale));
+    /*--modal-max-w: calc((100vw - 32px) / var(--modal-scale));*/
+    /*--modal-max-h: calc((100dvh - 32px) / var(--modal-scale));*/
+    --modal-gutter-x: 16px;
+    --modal-gutter-y: 32px;
+    --modal-max-w: calc((100vw - 2 * var(--modal-gutter-x)) / var(--modal-scale));
+    --modal-max-h: calc((100dvh - 2 * var(--modal-gutter-y)) / var(--modal-scale));
+    /* ...position, inset, z-index, display, alignment, background unchanged... */
+    padding: 0;
 
     position: fixed;
     inset: 0;
@@ -541,7 +547,7 @@ footer {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    /*padding: 16px;*/
     background: rgb(24 24 24 / 18%);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -566,7 +572,7 @@ footer {
     color: #fff;
     text-align: center;
     box-sizing: border-box;
-    zoom: var(--modal-scale);
+    transform: scale(var(--modal-scale));
 }
 
 .modal-panel--how-to {
@@ -1463,10 +1469,9 @@ footer {
     .modal-layer {
         --modal-scale: 1.2;
         --modal-visual-width: 520px;
-        --modal-max-w: calc((100vw - 16px) / var(--modal-scale));
-        --modal-max-h: calc((100dvh - 16px) / var(--modal-scale));
-
-        padding: 8px;
+        --modal-gutter-x: 16px;
+        /* at least 48px of tappable backdrop above and below, more if the notch needs it */
+        --modal-gutter-y: max(48px, calc(env(safe-area-inset-top, 0px) + 12px));
     }
 }
 
